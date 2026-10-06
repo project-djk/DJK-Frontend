@@ -83,6 +83,9 @@ export interface KeywordDetailResponseDto {
   trendScore: number
 }
 
+/** GET /keywords/{keywordId}/relations 응답. 연관도 내림차순 (배열 순서 = 연관어 순위) */
+export type KeywordRelationsResponseDto = RelatedKeywordDto[]
+
 /** GET /keywords/{keywordId}/trend-index 응답. 둘 다 시간 오름차순 */
 export interface TrendIndexResponseDto {
   /** TREND_INDEX_HISTORY 시계열 */

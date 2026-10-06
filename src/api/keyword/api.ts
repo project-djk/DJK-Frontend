@@ -3,6 +3,7 @@ import type {
   KeywordDetail,
   KeywordSearchInput,
   KeywordSearchResult,
+  RelatedKeyword,
   TrendIndex,
 } from '@/models/keyword'
 
@@ -16,4 +17,6 @@ export interface KeywordApi {
   getDetail(keywordId: number): Promise<KeywordDetail>
   /** GET /keywords/{keywordId}/trend-index: 트렌드 지수 그래프 (과거 시계열 + 예측치) */
   getTrendIndex(keywordId: number): Promise<TrendIndex>
+  /** GET /keywords/{keywordId}/relations: 연관어 순위 리스트 (연관도 내림차순) */
+  getRelations(keywordId: number): Promise<RelatedKeyword[]>
 }
