@@ -28,3 +28,12 @@ export interface VerifyCodeInput {
   email: string
   code: string
 }
+
+/** auth 엔드포인트 에러 코드 (가정, 백엔드 확정 시 수정). 화면은 ApiError.code와 비교해 메시지를 분기한다. */
+export type AuthErrorCode =
+  | 'INVALID_CREDENTIALS' // login 401
+  | 'INVALID_REFRESH_TOKEN' // refresh 401
+  | 'EMAIL_ALREADY_EXISTS' // send-verification-code, register 409
+  | 'EMAIL_NOT_VERIFIED' // register 400
+  | 'INVALID_VERIFICATION_CODE' // verify-code 400
+  | 'VERIFICATION_CODE_EXPIRED' // verify-code 400
