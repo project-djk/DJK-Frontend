@@ -11,3 +11,9 @@ export type CategoriesResponseDto = CategoryDto[]
 
 /** GET /users/me/categories 응답. 로그인 사용자의 관심 카테고리 (USER_CATEGORY 매핑) */
 export type MyCategoriesResponseDto = CategoryDto[]
+
+/** PUT /users/me/categories 요청. USER_CATEGORY를 이 목록으로 전체 덮어쓴다. 응답은 204 (가정) */
+export interface UpdateMyCategoriesRequestDto {
+  /** CATEGORY.id 목록 */
+  categoryIds: number[]
+}
