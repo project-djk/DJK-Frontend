@@ -94,6 +94,9 @@ export interface TrendIndexResponseDto {
   forecast: TrendPointDto[]
 }
 
+/** GET /keywords/{keywordId}/badges 응답. 활성 뱃지만 */
+export type KeywordBadgesResponseDto = BadgeDto[]
+
 /** GET /keywords/{keywordId}/relation-graph 쿼리 파라미터 */
 export interface RelationGraphParamsDto {
   limit?: number

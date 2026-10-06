@@ -1,4 +1,5 @@
 import type {
+  Badge,
   Keyword,
   KeywordDetail,
   KeywordSearchInput,
@@ -23,4 +24,6 @@ export interface KeywordApi {
   getRelations(keywordId: number): Promise<RelatedKeyword[]>
   /** GET /keywords/{keywordId}/relation-graph: 연관어 그래프 (노드/엣지) */
   getRelationGraph(keywordId: number, input?: RelationGraphInput): Promise<RelationGraph>
+  /** GET /keywords/{keywordId}/badges: 활성 뱃지 목록 */
+  getBadges(keywordId: number): Promise<Badge[]>
 }

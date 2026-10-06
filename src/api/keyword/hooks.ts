@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ApiError } from '@/lib/http'
 import type {
+  Badge,
   Keyword,
   KeywordDetail,
   KeywordSearchInput,
@@ -25,4 +26,5 @@ export interface KeywordHooks {
     keywordId: number,
     input?: RelationGraphInput,
   ): UseQueryResult<RelationGraph, ApiError>
+  useKeywordBadges(keywordId: number): UseQueryResult<Badge[], ApiError>
 }
