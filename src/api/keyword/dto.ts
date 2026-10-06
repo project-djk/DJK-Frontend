@@ -1,0 +1,119 @@
+import type { BadgeType, KeywordSearchSort } from '@/models/keyword'
+
+/** 키워드 기본 정보 (KEYWORD 테이블 기준). 다른 응답에 중첩되는 공통 객체 */
+export interface KeywordDto {
+  /** KEYWORD.id (BIGINT) */
+  id: number
+  /** KEYWORD.name (VARCHAR 100) */
+  name: string
+}
+
+/** 활성 뱃지 (KEYWORD_BADGE 기준, is_active = true만 응답) */
+export interface BadgeDto {
+  /** badge_type ENUM */
+  badgeType: BadgeType
+  /** KEYWORD_BADGE.awarded_at (ISO 8601) */
+  awardedAt: string
+}
+
+/** 트렌드 지수 시계열의 한 점 (TREND_INDEX_HISTORY 기준) */
+export interface TrendPointDto {
+  /** TREND_INDEX_HISTORY.measured_at (ISO 8601) */
+  measuredAt: string
+  /** TREND_INDEX_HISTORY.trend_score (0~1) */
+  trendScore: number
+}
+
+/** 랭킹 안에서의 위치 (RANKING_SNAPSHOT 기준) */
+export interface RankingPositionDto {
+  /** RANKING_SNAPSHOT.rank_position (1~100) */
+  rank: number
+  /** RANKING_SNAPSHOT.change_amount. 신규 진입이면 null */
+  changeAmount: number | null
+}
+
+/** 연관어 (KEYWORD_RELATION 기준) */
+export interface RelatedKeywordDto {
+  /** KEYWORD_RELATION.related_keyword_id의 키워드 */
+  keyword: KeywordDto
+  /** KEYWORD_RELATION.relevance_score (0~1) */
+  relevanceScore: number
+}
+
+/** GET /keywords/recommended 응답. TREND 최신 스냅샷 TOP N(DB 문서 기준 10), 순위 순 */
+export type RecommendedKeywordsResponseDto = KeywordDto[]
+
+/** GET /keywords/search 쿼리 파라미터. 배열은 같은 키를 반복해 전달한다 (예: categoryIds=1&categoryIds=2). */
+export interface KeywordSearchParamsDto {
+  query?: string
+  categoryIds?: number[]
+  badgeTypes?: BadgeType[]
+  minTrendScore?: number
+  maxTrendScore?: number
+  startDate?: string
+  endDate?: string
+  sort?: KeywordSearchSort
+  page?: number
+  size?: number
+}
+
+export interface KeywordSearchItemDto {
+  keyword: KeywordDto
+  trendRanking: RankingPositionDto | null
+  potentialRanking: RankingPositionDto | null
+  recentTrend: TrendPointDto[]
+}
+
+/** GET /keywords/search 응답 */
+export interface KeywordSearchResponseDto {
+  items: KeywordSearchItemDto[]
+  page: number
+  size: number
+  totalCount: number
+}
+
+/** GET /keywords/{keywordId} 응답 */
+export interface KeywordDetailResponseDto {
+  keyword: KeywordDto
+  trendRanking: RankingPositionDto | null
+  potentialRanking: RankingPositionDto | null
+  topRelatedKeyword: RelatedKeywordDto | null
+  badges: BadgeDto[]
+  /** 검색 지수: 최신 TREND_INDEX_HISTORY.trend_score로 가정 */
+  trendScore: number
+}
+
+/** GET /keywords/{keywordId}/relations 응답. 연관도 내림차순 (배열 순서 = 연관어 순위) */
+export type KeywordRelationsResponseDto = RelatedKeywordDto[]
+
+/** GET /keywords/{keywordId}/trend-index 응답. 둘 다 시간 오름차순 */
+export interface TrendIndexResponseDto {
+  /** TREND_INDEX_HISTORY 시계열 */
+  history: TrendPointDto[]
+  /** 예측치 (저장 테이블 없음, 서버 계산 가정) */
+  forecast: TrendPointDto[]
+}
+
+/** GET /keywords/{keywordId}/badges 응답. 활성 뱃지만 */
+export type KeywordBadgesResponseDto = BadgeDto[]
+
+/** GET /keywords/{keywordId}/relation-graph 쿼리 파라미터 */
+export interface RelationGraphParamsDto {
+  limit?: number
+}
+
+/** 그래프 간선 (KEYWORD_RELATION 행 1개) */
+export interface RelationGraphEdgeDto {
+  /** KEYWORD_RELATION.keyword_id */
+  sourceKeywordId: number
+  /** KEYWORD_RELATION.related_keyword_id */
+  targetKeywordId: number
+  /** KEYWORD_RELATION.relevance_score (0~1) */
+  relevanceScore: number
+}
+
+/** GET /keywords/{keywordId}/relation-graph 응답. nodes에는 기준 키워드도 포함된다. */
+export interface RelationGraphResponseDto {
+  nodes: KeywordDto[]
+  edges: RelationGraphEdgeDto[]
+}

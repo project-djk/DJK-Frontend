@@ -1,0 +1,115 @@
+/** 키워드 기본 정보. 다른 모델에 중첩되는 공통 객체 */
+export interface Keyword {
+  id: number
+  name: string
+}
+
+/** 뱃지 종류 (DB-Schema.md의 badge_type ENUM 제안 기준) */
+export type BadgeType =
+  | 'TREND_NEW'
+  | 'POTENTIAL_NEW'
+  | 'TREND_REENTER'
+  | 'POTENTIAL_REENTER'
+  | 'RISING'
+  | 'STEADY'
+
+export interface Badge {
+  badgeType: BadgeType
+  /** ISO 8601 */
+  awardedAt: string
+}
+
+/** 트렌드 지수 시계열의 한 점 (스파크라인, 트렌드 지수 그래프 공용) */
+export interface TrendPoint {
+  /** ISO 8601 */
+  measuredAt: string
+  /** 0~1 */
+  trendScore: number
+}
+
+/** 랭킹 안에서의 위치 */
+export interface RankingPosition {
+  rank: number
+  /** 직전 스냅샷 대비 순위 변화량. 신규 진입이면 null */
+  changeAmount: number | null
+}
+
+export interface RelatedKeyword {
+  keyword: Keyword
+  /** 연관도 0~1 */
+  relevanceScore: number
+}
+
+/** 키워드 상세 페이지 상단 영역 */
+export interface KeywordDetail {
+  keyword: Keyword
+  /** 순위권 밖이면 null */
+  trendRanking: RankingPosition | null
+  potentialRanking: RankingPosition | null
+  /** 대표 연관어 (연관도 1위). 연관어가 없으면 null */
+  topRelatedKeyword: RelatedKeyword | null
+  badges: Badge[]
+  /** 검색 지수: 최신 트렌드 지수로 가정 (0~1) */
+  trendScore: number
+}
+
+/** 트렌드 지수 그래프. 둘 다 시간 오름차순 */
+export interface TrendIndex {
+  history: TrendPoint[]
+  /** 예측치. measuredAt은 예측 대상 시점 */
+  forecast: TrendPoint[]
+}
+
+export interface RelationGraphInput {
+  /** 최대 연관어 개수 N */
+  limit?: number
+}
+
+export interface RelationGraphEdge {
+  sourceKeywordId: number
+  targetKeywordId: number
+  /** 연관도 0~1 */
+  relevanceScore: number
+}
+
+/** 연관어 그래프. nodes에는 기준 키워드도 포함된다. */
+export interface RelationGraph {
+  nodes: Keyword[]
+  edges: RelationGraphEdge[]
+}
+
+/** 정렬 기준 (가정). 방향은 기준별로 서버가 정한다. */
+export type KeywordSearchSort = 'RELEVANCE' | 'TREND_SCORE' | 'TREND_RANK' | 'POTENTIAL_RANK'
+
+export interface KeywordSearchInput {
+  /** 키워드/연관어 일치 검색어 */
+  query?: string
+  categoryIds?: number[]
+  badgeTypes?: BadgeType[]
+  /** 트렌드 지수 범위 (0~1) */
+  minTrendScore?: number
+  maxTrendScore?: number
+  /** 기간 (YYYY-MM-DD) */
+  startDate?: string
+  endDate?: string
+  sort?: KeywordSearchSort
+  /** 0부터 시작 */
+  page?: number
+  size?: number
+}
+
+export interface KeywordSearchItem {
+  keyword: Keyword
+  /** 순위권 밖이면 null */
+  trendRanking: RankingPosition | null
+  potentialRanking: RankingPosition | null
+  /** 최근 추이 (스파크라인용) */
+  recentTrend: TrendPoint[]
+}
+
+export interface KeywordSearchResult {
+  items: KeywordSearchItem[]
+  page: number
+  size: number
+  totalCount: number
+}
