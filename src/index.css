@@ -1,1 +1,19 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+
+  --animate-marquee-right: marquee-right 30s linear infinite;
+
+  /* 같은 목록을 두 번 이어 붙인 트랙을 -50% → 0으로 이동시켜 좌→우로 끊김 없이 반복 */
+  @keyframes marquee-right {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}

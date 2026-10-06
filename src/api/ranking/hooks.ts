@@ -1,4 +1,5 @@
-import type { UseQueryResult } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { rankingApi } from '@/api/ranking/api'
 import type { ApiError } from '@/lib/http'
 import type { Ranking, RankingType } from '@/models/ranking'
 
@@ -9,3 +10,9 @@ import type { Ranking, RankingType } from '@/models/ranking'
 export interface RankingHooks {
   useRanking(type: RankingType): UseQueryResult<Ranking, ApiError>
 }
+
+export const useRanking: RankingHooks['useRanking'] = (type) =>
+  useQuery<Ranking, ApiError>({
+    queryKey: ['rankings', type],
+    queryFn: () => rankingApi.getRanking(type),
+  })

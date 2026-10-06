@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import type { AuthSession } from '@/models/auth'
 import type { User } from '@/models/user'
 
@@ -12,3 +13,11 @@ export interface AuthState {
   setSession(session: AuthSession): void
   clearSession(): void
 }
+
+export const useAuthStore = create<AuthState>()((set) => ({
+  status: 'pending',
+  accessToken: null,
+  user: null,
+  setSession: ({ accessToken, user }) => set({ status: 'authenticated', accessToken, user }),
+  clearSession: () => set({ status: 'guest', accessToken: null, user: null }),
+}))

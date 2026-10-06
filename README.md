@@ -23,14 +23,25 @@ npm run lint     # oxlint
 
 ```
 src/
-├─ api/      # queryOptions + API 호출 함수
-├─ app/      # 라우터, 레이아웃, QueryClient 등 앱 전역 설정
-├─ pages/    # 라우트 단위 페이지
-├─ stores/   # Zustand 스토어
+├─ api/          # 도메인별 dto / mapper / api / hooks + 공통 HTTP Client(client.ts)
+├─ app/          # 라우터, 레이아웃, QueryClient 등 앱 전역 설정
+├─ components/   # 공통 컴포넌트 (Header 등)
+├─ lib/          # HTTP Client 구현, ApiError
+├─ mocks/        # MSW 핸들러와 목 데이터 (개발 서버 전용)
+├─ models/       # 화면에서 사용하는 모델 타입
+├─ pages/        # 라우트 단위 페이지
+├─ stores/       # Zustand 스토어
 └─ main.tsx
 ```
 
 `@/`는 `src/`를 가리킵니다 (`tsconfig.app.json`의 `paths` + Vite `resolve.tsconfigPaths`).
+
+## 목 API (MSW)
+
+개발 서버에서는 `.env.development`의 `VITE_API_MOCKING=true`로 MSW가 켜져 `src/mocks/handlers.ts`에 등록된 엔드포인트에 목 응답을 돌려줍니다. 프로덕션 빌드에는 포함되지 않습니다.
+
+- 끄기: `.env.development.local`에 `VITE_API_MOCKING=false`
+- 백엔드가 완성된 엔드포인트는 `src/mocks/handlers.ts`에서 해당 핸들러를 제거
 
 ## 메모
 

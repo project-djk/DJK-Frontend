@@ -33,3 +33,10 @@ export interface KeywordMapper {
   toTrendIndex(dto: TrendIndexResponseDto): TrendIndex
   toRelationGraph(dto: RelationGraphResponseDto): RelationGraph
 }
+
+/** 랭킹 경로에 필요한 변환만 구현. 나머지는 각 엔드포인트 구현 시 추가해 KeywordMapper 전체를 만족시킨다. */
+export const keywordMapper: Pick<KeywordMapper, 'toKeyword' | 'toTrendPoint' | 'toRankingPosition'> = {
+  toKeyword: (dto) => ({ id: dto.id, name: dto.name }),
+  toTrendPoint: (dto) => ({ measuredAt: dto.measuredAt, trendScore: dto.trendScore }),
+  toRankingPosition: (dto) => ({ rank: dto.rank, changeAmount: dto.changeAmount }),
+}
