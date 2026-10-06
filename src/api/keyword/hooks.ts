@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ApiError } from '@/lib/http'
-import type { Keyword } from '@/models/keyword'
+import type { Keyword, KeywordSearchInput, KeywordSearchResult } from '@/models/keyword'
 
 /**
  * 화면에서 사용하는 keyword 훅.
@@ -8,4 +8,5 @@ import type { Keyword } from '@/models/keyword'
  */
 export interface KeywordHooks {
   useRecommendedKeywords(): UseQueryResult<Keyword[], ApiError>
+  useKeywordSearch(input: KeywordSearchInput): UseQueryResult<KeywordSearchResult, ApiError>
 }

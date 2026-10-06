@@ -3,3 +3,63 @@ export interface Keyword {
   id: number
   name: string
 }
+
+/** 뱃지 종류 (DB-Schema.md의 badge_type ENUM 제안 기준) */
+export type BadgeType =
+  | 'TREND_NEW'
+  | 'POTENTIAL_NEW'
+  | 'TREND_REENTER'
+  | 'POTENTIAL_REENTER'
+  | 'RISING'
+  | 'STEADY'
+
+/** 트렌드 지수 시계열의 한 점 (스파크라인, 트렌드 지수 그래프 공용) */
+export interface TrendPoint {
+  /** ISO 8601 */
+  measuredAt: string
+  /** 0~1 */
+  trendScore: number
+}
+
+/** 랭킹 안에서의 위치 */
+export interface RankingPosition {
+  rank: number
+  /** 직전 스냅샷 대비 순위 변화량. 신규 진입이면 null */
+  changeAmount: number | null
+}
+
+/** 정렬 기준 (가정). 방향은 기준별로 서버가 정한다. */
+export type KeywordSearchSort = 'RELEVANCE' | 'TREND_SCORE' | 'TREND_RANK' | 'POTENTIAL_RANK'
+
+export interface KeywordSearchInput {
+  /** 키워드/연관어 일치 검색어 */
+  query?: string
+  categoryIds?: number[]
+  badgeTypes?: BadgeType[]
+  /** 트렌드 지수 범위 (0~1) */
+  minTrendScore?: number
+  maxTrendScore?: number
+  /** 기간 (YYYY-MM-DD) */
+  startDate?: string
+  endDate?: string
+  sort?: KeywordSearchSort
+  /** 0부터 시작 */
+  page?: number
+  size?: number
+}
+
+export interface KeywordSearchItem {
+  keyword: Keyword
+  /** 순위권 밖이면 null */
+  trendRanking: RankingPosition | null
+  potentialRanking: RankingPosition | null
+  /** 최근 추이 (스파크라인용) */
+  recentTrend: TrendPoint[]
+}
+
+export interface KeywordSearchResult {
+  items: KeywordSearchItem[]
+  page: number
+  size: number
+  totalCount: number
+}
