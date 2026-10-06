@@ -1,0 +1,11 @@
+import type { UseQueryResult } from '@tanstack/react-query'
+import type { ApiError } from '@/lib/http'
+import type { Keyword } from '@/models/keyword'
+
+/**
+ * 화면에서 사용하는 keyword 훅.
+ * 구현 시에는 rules-of-hooks lint가 인식하도록 `export const useX: KeywordHooks['useX'] = ...`처럼 개별 export한다.
+ */
+export interface KeywordHooks {
+  useRecommendedKeywords(): UseQueryResult<Keyword[], ApiError>
+}
