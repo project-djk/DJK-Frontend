@@ -5,6 +5,7 @@ import type {
   KeywordSearchResponseDto,
   RankingPositionDto,
   RelatedKeywordDto,
+  TrendIndexResponseDto,
   TrendPointDto,
 } from '@/api/keyword/dto'
 import type {
@@ -14,6 +15,7 @@ import type {
   KeywordSearchResult,
   RankingPosition,
   RelatedKeyword,
+  TrendIndex,
   TrendPoint,
 } from '@/models/keyword'
 
@@ -26,4 +28,5 @@ export interface KeywordMapper {
   toRelatedKeyword(dto: RelatedKeywordDto): RelatedKeyword
   toKeywordSearchResult(dto: KeywordSearchResponseDto): KeywordSearchResult
   toKeywordDetail(dto: KeywordDetailResponseDto): KeywordDetail
+  toTrendIndex(dto: TrendIndexResponseDto): TrendIndex
 }

@@ -53,6 +53,13 @@ export interface KeywordDetail {
   trendScore: number
 }
 
+/** 트렌드 지수 그래프. 둘 다 시간 오름차순 */
+export interface TrendIndex {
+  history: TrendPoint[]
+  /** 예측치. measuredAt은 예측 대상 시점 */
+  forecast: TrendPoint[]
+}
+
 /** 정렬 기준 (가정). 방향은 기준별로 서버가 정한다. */
 export type KeywordSearchSort = 'RELEVANCE' | 'TREND_SCORE' | 'TREND_RANK' | 'POTENTIAL_RANK'
 

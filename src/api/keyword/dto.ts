@@ -82,3 +82,11 @@ export interface KeywordDetailResponseDto {
   /** 검색 지수: 최신 TREND_INDEX_HISTORY.trend_score로 가정 */
   trendScore: number
 }
+
+/** GET /keywords/{keywordId}/trend-index 응답. 둘 다 시간 오름차순 */
+export interface TrendIndexResponseDto {
+  /** TREND_INDEX_HISTORY 시계열 */
+  history: TrendPointDto[]
+  /** 예측치 (저장 테이블 없음, 서버 계산 가정) */
+  forecast: TrendPointDto[]
+}
