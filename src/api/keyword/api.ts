@@ -4,6 +4,8 @@ import type {
   KeywordSearchInput,
   KeywordSearchResult,
   RelatedKeyword,
+  RelationGraph,
+  RelationGraphInput,
   TrendIndex,
 } from '@/models/keyword'
 
@@ -19,4 +21,6 @@ export interface KeywordApi {
   getTrendIndex(keywordId: number): Promise<TrendIndex>
   /** GET /keywords/{keywordId}/relations: 연관어 순위 리스트 (연관도 내림차순) */
   getRelations(keywordId: number): Promise<RelatedKeyword[]>
+  /** GET /keywords/{keywordId}/relation-graph: 연관어 그래프 (노드/엣지) */
+  getRelationGraph(keywordId: number, input?: RelationGraphInput): Promise<RelationGraph>
 }

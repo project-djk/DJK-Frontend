@@ -60,6 +60,24 @@ export interface TrendIndex {
   forecast: TrendPoint[]
 }
 
+export interface RelationGraphInput {
+  /** 최대 연관어 개수 N */
+  limit?: number
+}
+
+export interface RelationGraphEdge {
+  sourceKeywordId: number
+  targetKeywordId: number
+  /** 연관도 0~1 */
+  relevanceScore: number
+}
+
+/** 연관어 그래프. nodes에는 기준 키워드도 포함된다. */
+export interface RelationGraph {
+  nodes: Keyword[]
+  edges: RelationGraphEdge[]
+}
+
 /** 정렬 기준 (가정). 방향은 기준별로 서버가 정한다. */
 export type KeywordSearchSort = 'RELEVANCE' | 'TREND_SCORE' | 'TREND_RANK' | 'POTENTIAL_RANK'
 

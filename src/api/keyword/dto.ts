@@ -93,3 +93,24 @@ export interface TrendIndexResponseDto {
   /** 예측치 (저장 테이블 없음, 서버 계산 가정) */
   forecast: TrendPointDto[]
 }
+
+/** GET /keywords/{keywordId}/relation-graph 쿼리 파라미터 */
+export interface RelationGraphParamsDto {
+  limit?: number
+}
+
+/** 그래프 간선 (KEYWORD_RELATION 행 1개) */
+export interface RelationGraphEdgeDto {
+  /** KEYWORD_RELATION.keyword_id */
+  sourceKeywordId: number
+  /** KEYWORD_RELATION.related_keyword_id */
+  targetKeywordId: number
+  /** KEYWORD_RELATION.relevance_score (0~1) */
+  relevanceScore: number
+}
+
+/** GET /keywords/{keywordId}/relation-graph 응답. nodes에는 기준 키워드도 포함된다. */
+export interface RelationGraphResponseDto {
+  nodes: KeywordDto[]
+  edges: RelationGraphEdgeDto[]
+}

@@ -6,6 +6,8 @@ import type {
   KeywordSearchInput,
   KeywordSearchResult,
   RelatedKeyword,
+  RelationGraph,
+  RelationGraphInput,
   TrendIndex,
 } from '@/models/keyword'
 
@@ -19,4 +21,8 @@ export interface KeywordHooks {
   useKeywordDetail(keywordId: number): UseQueryResult<KeywordDetail, ApiError>
   useKeywordTrendIndex(keywordId: number): UseQueryResult<TrendIndex, ApiError>
   useKeywordRelations(keywordId: number): UseQueryResult<RelatedKeyword[], ApiError>
+  useKeywordRelationGraph(
+    keywordId: number,
+    input?: RelationGraphInput,
+  ): UseQueryResult<RelationGraph, ApiError>
 }
