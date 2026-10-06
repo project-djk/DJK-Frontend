@@ -1,12 +1,21 @@
+import type { ApiErrorResponseDto } from '@/api/common/dto'
+
 /**
  * HTTP Client가 던지는 유일한 에러 타입. 화면은 code로 메시지를 분기한다.
  * - 실패 응답: status = HTTP 상태, code/message = ApiErrorResponseDto 값
  * - 네트워크 오류(서버 응답 없음): status = 0, code = 'NETWORK_ERROR'
- * 구현 시에는 instanceof로 판별할 수 있도록 class로 만든다.
+ * 요청 취소(AbortSignal)는 변환하지 않고 그대로 던진다.
  */
-export interface ApiError extends Error {
+export class ApiError extends Error {
   readonly status: number
   readonly code: string
+
+  constructor(status: number, code: string, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
 }
 
 export type QueryParams = Record<
@@ -43,4 +52,71 @@ export interface HttpClient {
   get<T>(path: string, options?: RequestOptions): Promise<T>
   post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>
   put<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>
+}
+
+/** 배열 값은 같은 키를 반복한다 (예: categoryIds=1&categoryIds=2). */
+function buildUrl(baseUrl: string, path: string, params: QueryParams = {}): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === null || value === undefined) continue
+    for (const item of Array.isArray(value) ? value : [value]) {
+      search.append(key, String(item))
+    }
+  }
+  const query = search.toString()
+  return `${baseUrl}${path}${query ? `?${query}` : ''}`
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  try {
+    const body = (await response.json()) as ApiErrorResponseDto
+    return new ApiError(response.status, body.code, body.message)
+  } catch {
+    return new ApiError(response.status, 'UNKNOWN_ERROR', `요청에 실패했습니다. (${response.status})`)
+  }
+}
+
+export function createHttpClient(config: HttpClientConfig): HttpClient {
+  async function request<T>(
+    method: string,
+    path: string,
+    body: unknown,
+    options: RequestOptions = {},
+    retried = false,
+  ): Promise<T> {
+    const accessToken = config.getAccessToken()
+    const headers: Record<string, string> = {}
+    if (body !== undefined) headers['Content-Type'] = 'application/json'
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+
+    let response: Response
+    try {
+      response = await fetch(buildUrl(config.baseUrl, path, options.params), {
+        method,
+        headers: { ...headers, ...options.headers },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        credentials: 'include',
+        signal: options.signal,
+      })
+    } catch (error) {
+      if (options.signal?.aborted) throw error
+      throw new ApiError(0, 'NETWORK_ERROR', '서버에 연결할 수 없습니다.')
+    }
+
+    if (response.status === 401 && accessToken && !retried && (await config.onUnauthorized())) {
+      return request<T>(method, path, body, options, true)
+    }
+    if (!response.ok) throw await toApiError(response)
+
+    const text = await response.text()
+    return (text ? JSON.parse(text) : undefined) as T
+  }
+
+  return {
+    get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, undefined, options),
+    post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
+      request<T>('POST', path, body, options),
+    put: <T>(path: string, body?: unknown, options?: RequestOptions) =>
+      request<T>('PUT', path, body, options),
+  }
 }

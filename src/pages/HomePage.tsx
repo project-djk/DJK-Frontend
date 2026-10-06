@@ -1,49 +1,42 @@
-import { useQuery } from '@tanstack/react-query'
-import { todosQueryOptions } from '@/api/todos'
-import { useCounterStore } from '@/stores/useCounterStore'
+import type { FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { useRanking } from '@/api/ranking/hooks'
+import TrendKeywordMarquee from '@/components/TrendKeywordMarquee'
+
+/** 추천 검색어로 노출할 트렌드 랭킹 상위 개수 */
+const RECOMMENDED_KEYWORD_COUNT = 10
 
 export default function HomePage() {
-  const count = useCounterStore((s) => s.count)
-  const increase = useCounterStore((s) => s.increase)
-  const reset = useCounterStore((s) => s.reset)
-  const { data: todos, isPending, isError, error } = useQuery(todosQueryOptions)
+  const navigate = useNavigate()
+  const { data: ranking } = useRanking('TREND')
+  const keywords =
+    ranking?.items.slice(0, RECOMMENDED_KEYWORD_COUNT).map((item) => item.keyword) ?? []
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const query = String(new FormData(event.currentTarget).get('query') ?? '').trim()
+    if (query) navigate(`/search?query=${encodeURIComponent(query)}`)
+  }
 
   return (
-    <div className="space-y-10">
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Zustand (클라이언트 상태)</h2>
-        <div className="flex gap-2">
-          <button
-            onClick={increase}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-          >
-            count: {count}
-          </button>
-          <button
-            onClick={reset}
-            className="rounded-lg border border-zinc-300 px-4 py-2 hover:bg-zinc-100"
-          >
-            reset
-          </button>
-        </div>
-      </section>
+    <div className="flex flex-1 flex-col items-center justify-center px-4 pb-16">
+      <img src="/logo.png" alt="" className="size-12" />
+      <h1 className="mt-6 text-2xl font-bold">트렌드 검색하기</h1>
+      <p className="mt-1 text-xs font-medium text-zinc-500">찾아보고 싶은 트렌드를 검색하세요</p>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">TanStack Query (서버 상태)</h2>
-        {isPending ? (
-          <p className="text-zinc-500">불러오는 중…</p>
-        ) : isError ? (
-          <p className="text-red-600">{error.message}</p>
-        ) : (
-          <ul className="space-y-1">
-            {todos.map((todo) => (
-              <li key={todo.id} className={todo.done ? 'text-zinc-400 line-through' : ''}>
-                {todo.title}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="mt-7 flex w-full justify-center">
+        <TrendKeywordMarquee keywords={keywords} />
+      </div>
+
+      <form role="search" onSubmit={handleSubmit} className="mt-8 w-full max-w-[360px]">
+        <input
+          type="search"
+          name="query"
+          placeholder="Search..."
+          aria-label="트렌드 검색어"
+          className="h-14 w-full rounded-md border border-zinc-300 px-4 text-base outline-none placeholder:text-zinc-400 focus:border-zinc-900"
+        />
+      </form>
     </div>
   )
 }
