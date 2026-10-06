@@ -8,6 +8,14 @@ export interface KeywordDto {
   name: string
 }
 
+/** 활성 뱃지 (KEYWORD_BADGE 기준, is_active = true만 응답) */
+export interface BadgeDto {
+  /** badge_type ENUM */
+  badgeType: BadgeType
+  /** KEYWORD_BADGE.awarded_at (ISO 8601) */
+  awardedAt: string
+}
+
 /** 트렌드 지수 시계열의 한 점 (TREND_INDEX_HISTORY 기준) */
 export interface TrendPointDto {
   /** TREND_INDEX_HISTORY.measured_at (ISO 8601) */
@@ -22,6 +30,14 @@ export interface RankingPositionDto {
   rank: number
   /** RANKING_SNAPSHOT.change_amount. 신규 진입이면 null */
   changeAmount: number | null
+}
+
+/** 연관어 (KEYWORD_RELATION 기준) */
+export interface RelatedKeywordDto {
+  /** KEYWORD_RELATION.related_keyword_id의 키워드 */
+  keyword: KeywordDto
+  /** KEYWORD_RELATION.relevance_score (0~1) */
+  relevanceScore: number
 }
 
 /** GET /keywords/recommended 응답. TREND 최신 스냅샷 TOP N(DB 문서 기준 10), 순위 순 */
@@ -54,4 +70,15 @@ export interface KeywordSearchResponseDto {
   page: number
   size: number
   totalCount: number
+}
+
+/** GET /keywords/{keywordId} 응답 */
+export interface KeywordDetailResponseDto {
+  keyword: KeywordDto
+  trendRanking: RankingPositionDto | null
+  potentialRanking: RankingPositionDto | null
+  topRelatedKeyword: RelatedKeywordDto | null
+  badges: BadgeDto[]
+  /** 검색 지수: 최신 TREND_INDEX_HISTORY.trend_score로 가정 */
+  trendScore: number
 }
