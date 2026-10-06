@@ -8,4 +8,6 @@ import type { Category } from '@/models/category'
  */
 export interface CategoryHooks {
   useCategories(): UseQueryResult<Category[], ApiError>
+  /** 로그인 상태(useAuthStore.status === 'authenticated')일 때만 요청한다. */
+  useMyCategories(): UseQueryResult<Category[], ApiError>
 }

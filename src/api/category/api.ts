@@ -4,4 +4,6 @@ import type { Category } from '@/models/category'
 export interface CategoryApi {
   /** GET /categories: 전체 카테고리 목록 */
   getCategories(): Promise<Category[]>
+  /** GET /users/me/categories: 내 관심 카테고리 (로그인 필요) */
+  getMyCategories(): Promise<Category[]>
 }
