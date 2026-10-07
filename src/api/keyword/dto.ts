@@ -10,7 +10,7 @@ export interface KeywordDto {
 
 /** 활성 뱃지 (KEYWORD_BADGE 기준, is_active = true만 응답) */
 export interface BadgeDto {
-  /** badge_type ENUM */
+  /** badge_type ENUM (랭킹 + 종류 10종) */
   badgeType: BadgeType
   /** KEYWORD_BADGE.awarded_at (ISO 8601) */
   awardedAt: string
@@ -61,11 +61,17 @@ export interface KeywordSearchItemDto {
   keyword: KeywordDto
   trendRanking: RankingPositionDto | null
   potentialRanking: RankingPositionDto | null
+  badges: BadgeDto[]
+  /** 연관도 내림차순 */
+  relatedKeywords: RelatedKeywordDto[]
+  /** 최근 30일 TREND_INDEX_HISTORY */
   recentTrend: TrendPointDto[]
 }
 
 /** GET /keywords/search 응답 */
 export interface KeywordSearchResponseDto {
+  /** 순위 기준 RANKING_SNAPSHOT.snapshot_at (ISO 8601) */
+  snapshotAt: string
   items: KeywordSearchItemDto[]
   page: number
   size: number

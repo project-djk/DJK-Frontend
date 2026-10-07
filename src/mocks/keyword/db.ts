@@ -50,21 +50,57 @@ const KEYWORD_NAMES = [
 
 const keywords: MockKeyword[] = KEYWORD_NAMES.map((name, index) => ({ id: index + 1, name }))
 
-/** 키워드별 최근 7일 일 단위 지수. 앞 순서의 키워드일수록 지수가 높다. */
+/**
+ * 키워드별 최근 30일 일 단위 지수. 앞 순서의 키워드일수록 최신 지수가 높다.
+ * 짝수 번째 키워드는 상승, 홀수 번째는 하락 추세 (추이 그래프 색 확인용)
+ */
 const trendIndexHistory: MockTrendIndex[] = keywords.flatMap((keyword, index) =>
-  Array.from({ length: 7 }, (_, day) => ({
-    keywordId: keyword.id,
-    measuredAt: new Date(Date.parse(MOCK_SNAPSHOT_AT) - (6 - day) * DAY_MS).toISOString(),
-    trendScore: Number(
-      (0.95 - index * 0.05 - (6 - day) * 0.01 + ((index + day) % 3) * 0.01).toFixed(4),
-    ),
-  })),
+  Array.from({ length: 30 }, (_, day) => {
+    const daysAgo = 29 - day
+    const slope = index % 2 === 0 ? 0.004 : -0.0025
+    return {
+      keywordId: keyword.id,
+      measuredAt: new Date(Date.parse(MOCK_SNAPSHOT_AT) - daysAgo * DAY_MS).toISOString(),
+      trendScore: Number(
+        (0.95 - index * 0.05 - slope * daysAgo + Math.sin((index + day) / 3) * 0.015).toFixed(4),
+      ),
+    }
+  }),
 )
 
-/** relations, keywordBadges는 해당 엔드포인트를 구현할 때 채운다. */
+/** 검색용 목 데이터: 두쫀쿠(1), 강릉 길감자(2)의 연관어 */
+const relations: MockKeywordRelation[] = [
+  { sourceKeywordId: 1, targetKeywordId: 6, relevanceScore: 0.92 },
+  { sourceKeywordId: 1, targetKeywordId: 5, relevanceScore: 0.81 },
+  { sourceKeywordId: 1, targetKeywordId: 11, relevanceScore: 0.64 },
+  { sourceKeywordId: 1, targetKeywordId: 10, relevanceScore: 0.57 },
+  { sourceKeywordId: 2, targetKeywordId: 4, relevanceScore: 0.78 },
+  { sourceKeywordId: 2, targetKeywordId: 12, relevanceScore: 0.66 },
+  { sourceKeywordId: 2, targetKeywordId: 9, relevanceScore: 0.52 },
+]
+
+/** 검색용 목 데이터: 두쫀쿠(1), 강릉 길감자(2)의 뱃지. 뱃지 필터 확인을 위해 일부만 겹치게 구성 */
+const keywordBadges: MockKeywordBadge[] = [
+  { keywordId: 1, badgeType: 'TREND_TOP100', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+  { keywordId: 1, badgeType: 'TREND_RISING', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+  { keywordId: 1, badgeType: 'POTENTIAL_TOP100', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+  { keywordId: 1, badgeType: 'POTENTIAL_NEW', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+  { keywordId: 2, badgeType: 'TREND_TOP100', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+  { keywordId: 2, badgeType: 'TREND_STEADY', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+  { keywordId: 2, badgeType: 'POTENTIAL_TOP100', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+  { keywordId: 2, badgeType: 'POTENTIAL_REENTER', awardedAt: MOCK_SNAPSHOT_AT, isActive: true },
+]
+
 export const mockKeywordDb: MockKeywordDb = {
   keywords,
   trendIndexHistory,
-  relations: [],
-  keywordBadges: [],
+  relations,
+  keywordBadges,
+}
+
+/** 키워드의 지수 시계열을 시간 오름차순 DTO로 만든다 (랭킹·검색 응답의 recentTrend) */
+export function recentTrendOf(keywordId: number): TrendPointDto[] {
+  return trendIndexHistory
+    .filter((point) => point.keywordId === keywordId)
+    .map(({ measuredAt, trendScore }) => ({ measuredAt, trendScore }))
 }
