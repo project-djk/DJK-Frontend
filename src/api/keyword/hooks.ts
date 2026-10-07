@@ -1,4 +1,5 @@
-import type { UseQueryResult } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query'
+import { keywordApi } from '@/api/keyword/api'
 import type { ApiError } from '@/lib/http'
 import type {
   Badge,
@@ -28,3 +29,11 @@ export interface KeywordHooks {
   ): UseQueryResult<RelationGraph, ApiError>
   useKeywordBadges(keywordId: number): UseQueryResult<Badge[], ApiError>
 }
+
+/** 조건을 바꿔 다시 조회하는 동안 이전 결과를 유지해 표가 깜빡이지 않게 한다. */
+export const useKeywordSearch: KeywordHooks['useKeywordSearch'] = (input) =>
+  useQuery<KeywordSearchResult, ApiError>({
+    queryKey: ['keywords', 'search', input],
+    queryFn: () => keywordApi.search(input),
+    placeholderData: keepPreviousData,
+  })

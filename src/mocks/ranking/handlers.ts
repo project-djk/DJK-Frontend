@@ -1,7 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_BASE_URL } from '@/api/client'
 import type { RankingResponseDto } from '@/api/ranking/dto'
-import { MOCK_SNAPSHOT_AT, mockKeywordDb } from '@/mocks/keyword/db'
+import { MOCK_SNAPSHOT_AT, mockKeywordDb, recentTrendOf } from '@/mocks/keyword/db'
 import { mockRankingDb } from '@/mocks/ranking/db'
 import type { RankingType } from '@/models/ranking'
 
@@ -15,9 +15,7 @@ function toRankingResponse(rankingType: RankingType): RankingResponseDto {
       changeAmount: snapshot.changeAmount,
       keyword: mockKeywordDb.keywords.find((keyword) => keyword.id === snapshot.keywordId)!,
       trendScore: snapshot.trendScore,
-      recentTrend: mockKeywordDb.trendIndexHistory
-        .filter((point) => point.keywordId === snapshot.keywordId)
-        .map(({ measuredAt, trendScore }) => ({ measuredAt, trendScore })),
+      recentTrend: recentTrendOf(snapshot.keywordId),
     }))
   return { rankingType, snapshotAt: MOCK_SNAPSHOT_AT, items }
 }

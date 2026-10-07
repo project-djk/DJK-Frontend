@@ -4,14 +4,14 @@ export interface Keyword {
   name: string
 }
 
-/** 뱃지 종류 (DB-Schema.md의 badge_type ENUM 제안 기준) */
-export type BadgeType =
-  | 'TREND_NEW'
-  | 'POTENTIAL_NEW'
-  | 'TREND_REENTER'
-  | 'POTENTIAL_REENTER'
-  | 'RISING'
-  | 'STEADY'
+/** 뱃지 종류. 아이콘은 종류별로 통일한다. */
+export type BadgeKind = 'TOP100' | 'NEW' | 'REENTER' | 'RISING' | 'STEADY'
+
+/** 뱃지를 부여한 랭킹. 색으로 구분한다. */
+export type BadgeRankingType = 'TREND' | 'POTENTIAL'
+
+/** 뱃지 타입 = 랭킹 + 종류 (예: TREND_RISING), 10종. DB 문서의 ENUM 제안(6종)에서 확장했으므로 백엔드 확인 필요 */
+export type BadgeType = `${BadgeRankingType}_${BadgeKind}`
 
 export interface Badge {
   badgeType: BadgeType
@@ -78,8 +78,8 @@ export interface RelationGraph {
   edges: RelationGraphEdge[]
 }
 
-/** 정렬 기준 (가정). 방향은 기준별로 서버가 정한다. */
-export type KeywordSearchSort = 'RELEVANCE' | 'TREND_SCORE' | 'TREND_RANK' | 'POTENTIAL_RANK'
+/** 정렬 기준. 해당 랭킹의 순위 오름차순이며 순위권 밖(null)은 뒤로 간다. */
+export type KeywordSearchSort = 'TREND_RANK' | 'POTENTIAL_RANK'
 
 export interface KeywordSearchInput {
   /** 키워드/연관어 일치 검색어 */
@@ -103,11 +103,16 @@ export interface KeywordSearchItem {
   /** 순위권 밖이면 null */
   trendRanking: RankingPosition | null
   potentialRanking: RankingPosition | null
-  /** 최근 추이 (스파크라인용) */
+  badges: Badge[]
+  /** 연관도 내림차순 */
+  relatedKeywords: RelatedKeyword[]
+  /** 최근 30일 추이 (스파크라인용) */
   recentTrend: TrendPoint[]
 }
 
 export interface KeywordSearchResult {
+  /** 순위 기준 스냅샷 집계 시점 (ISO 8601) */
+  snapshotAt: string
   items: KeywordSearchItem[]
   page: number
   size: number

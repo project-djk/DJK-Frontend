@@ -1,3 +1,6 @@
+import { httpClient } from '@/api/client'
+import type { KeywordSearchParamsDto, KeywordSearchResponseDto } from '@/api/keyword/dto'
+import { keywordMapper } from '@/api/keyword/mapper'
 import type {
   Badge,
   Keyword,
@@ -26,4 +29,15 @@ export interface KeywordApi {
   getRelationGraph(keywordId: number, input?: RelationGraphInput): Promise<RelationGraph>
   /** GET /keywords/{keywordId}/badges: 활성 뱃지 목록 */
   getBadges(keywordId: number): Promise<Badge[]>
+}
+
+/** 검색 경로만 구현. 나머지는 각 엔드포인트 구현 시 추가해 KeywordApi 전체를 만족시킨다. */
+export const keywordApi: Pick<KeywordApi, 'search'> = {
+  search: async (input) => {
+    const params: KeywordSearchParamsDto = { ...input }
+    const dto = await httpClient.get<KeywordSearchResponseDto>('/keywords/search', {
+      params: { ...params },
+    })
+    return keywordMapper.toKeywordSearchResult(dto)
+  },
 }

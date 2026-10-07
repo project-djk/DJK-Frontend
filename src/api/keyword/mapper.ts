@@ -34,9 +34,36 @@ export interface KeywordMapper {
   toRelationGraph(dto: RelationGraphResponseDto): RelationGraph
 }
 
-/** 랭킹 경로에 필요한 변환만 구현. 나머지는 각 엔드포인트 구현 시 추가해 KeywordMapper 전체를 만족시킨다. */
-export const keywordMapper: Pick<KeywordMapper, 'toKeyword' | 'toTrendPoint' | 'toRankingPosition'> = {
+/** 랭킹·검색 경로에 필요한 변환만 구현. 나머지는 각 엔드포인트 구현 시 추가해 KeywordMapper 전체를 만족시킨다. */
+export const keywordMapper: Pick<
+  KeywordMapper,
+  | 'toKeyword'
+  | 'toBadge'
+  | 'toTrendPoint'
+  | 'toRankingPosition'
+  | 'toRelatedKeyword'
+  | 'toKeywordSearchResult'
+> = {
   toKeyword: (dto) => ({ id: dto.id, name: dto.name }),
+  toBadge: (dto) => ({ badgeType: dto.badgeType, awardedAt: dto.awardedAt }),
   toTrendPoint: (dto) => ({ measuredAt: dto.measuredAt, trendScore: dto.trendScore }),
   toRankingPosition: (dto) => ({ rank: dto.rank, changeAmount: dto.changeAmount }),
+  toRelatedKeyword: (dto) => ({
+    keyword: keywordMapper.toKeyword(dto.keyword),
+    relevanceScore: dto.relevanceScore,
+  }),
+  toKeywordSearchResult: (dto) => ({
+    snapshotAt: dto.snapshotAt,
+    items: dto.items.map((item) => ({
+      keyword: keywordMapper.toKeyword(item.keyword),
+      trendRanking: item.trendRanking && keywordMapper.toRankingPosition(item.trendRanking),
+      potentialRanking: item.potentialRanking && keywordMapper.toRankingPosition(item.potentialRanking),
+      badges: item.badges.map(keywordMapper.toBadge),
+      relatedKeywords: item.relatedKeywords.map(keywordMapper.toRelatedKeyword),
+      recentTrend: item.recentTrend.map(keywordMapper.toTrendPoint),
+    })),
+    page: dto.page,
+    size: dto.size,
+    totalCount: dto.totalCount,
+  }),
 }
