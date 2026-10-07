@@ -5,3 +5,12 @@ import type { User } from '@/models/user'
 export interface UserMapper {
   toUser(dto: UserDto): User
 }
+
+export const userMapper: UserMapper = {
+  toUser: (dto) => ({
+    id: dto.id,
+    email: dto.email,
+    nickname: dto.nickname,
+    isOnboarded: dto.isOnboarded,
+  }),
+}

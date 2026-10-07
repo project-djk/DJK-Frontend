@@ -1,3 +1,4 @@
+import { categoryMapper } from '@/api/category/mapper'
 import type {
   BadgeDto,
   KeywordDetailResponseDto,
@@ -5,7 +6,9 @@ import type {
   KeywordSearchResponseDto,
   RankingPositionDto,
   RelatedKeywordDto,
+  RelatedKeywordRankingDto,
   RelationGraphResponseDto,
+  TopRelatedKeywordDto,
   TrendIndexResponseDto,
   TrendPointDto,
 } from '@/api/keyword/dto'
@@ -16,7 +19,9 @@ import type {
   KeywordSearchResult,
   RankingPosition,
   RelatedKeyword,
+  RelatedKeywordRanking,
   RelationGraph,
+  TopRelatedKeyword,
   TrendIndex,
   TrendPoint,
 } from '@/models/keyword'
@@ -28,22 +33,15 @@ export interface KeywordMapper {
   toTrendPoint(dto: TrendPointDto): TrendPoint
   toRankingPosition(dto: RankingPositionDto): RankingPosition
   toRelatedKeyword(dto: RelatedKeywordDto): RelatedKeyword
+  toTopRelatedKeyword(dto: TopRelatedKeywordDto): TopRelatedKeyword
+  toRelatedKeywordRanking(dto: RelatedKeywordRankingDto): RelatedKeywordRanking
   toKeywordSearchResult(dto: KeywordSearchResponseDto): KeywordSearchResult
   toKeywordDetail(dto: KeywordDetailResponseDto): KeywordDetail
   toTrendIndex(dto: TrendIndexResponseDto): TrendIndex
   toRelationGraph(dto: RelationGraphResponseDto): RelationGraph
 }
 
-/** 랭킹·검색 경로에 필요한 변환만 구현. 나머지는 각 엔드포인트 구현 시 추가해 KeywordMapper 전체를 만족시킨다. */
-export const keywordMapper: Pick<
-  KeywordMapper,
-  | 'toKeyword'
-  | 'toBadge'
-  | 'toTrendPoint'
-  | 'toRankingPosition'
-  | 'toRelatedKeyword'
-  | 'toKeywordSearchResult'
-> = {
+export const keywordMapper: KeywordMapper = {
   toKeyword: (dto) => ({ id: dto.id, name: dto.name }),
   toBadge: (dto) => ({ badgeType: dto.badgeType, awardedAt: dto.awardedAt }),
   toTrendPoint: (dto) => ({ measuredAt: dto.measuredAt, trendScore: dto.trendScore }),
@@ -51,6 +49,14 @@ export const keywordMapper: Pick<
   toRelatedKeyword: (dto) => ({
     keyword: keywordMapper.toKeyword(dto.keyword),
     relevanceScore: dto.relevanceScore,
+  }),
+  toTopRelatedKeyword: (dto) => ({
+    ...keywordMapper.toRelatedKeyword(dto),
+    relevanceChange: dto.relevanceChange,
+  }),
+  toRelatedKeywordRanking: (dto) => ({
+    ...keywordMapper.toRelatedKeyword(dto),
+    changeAmount: dto.changeAmount,
   }),
   toKeywordSearchResult: (dto) => ({
     snapshotAt: dto.snapshotAt,
@@ -65,5 +71,26 @@ export const keywordMapper: Pick<
     page: dto.page,
     size: dto.size,
     totalCount: dto.totalCount,
+  }),
+  toKeywordDetail: (dto) => ({
+    keyword: keywordMapper.toKeyword(dto.keyword),
+    categories: dto.categories.map(categoryMapper.toCategory),
+    trendRanking: dto.trendRanking && keywordMapper.toRankingPosition(dto.trendRanking),
+    potentialRanking: dto.potentialRanking && keywordMapper.toRankingPosition(dto.potentialRanking),
+    topRelatedKeyword: dto.topRelatedKeyword && keywordMapper.toTopRelatedKeyword(dto.topRelatedKeyword),
+    badges: dto.badges.map(keywordMapper.toBadge),
+    trendScore: dto.trendScore,
+  }),
+  toTrendIndex: (dto) => ({
+    history: dto.history.map(keywordMapper.toTrendPoint),
+    forecast: dto.forecast.map(keywordMapper.toTrendPoint),
+  }),
+  toRelationGraph: (dto) => ({
+    nodes: dto.nodes.map(keywordMapper.toKeyword),
+    edges: dto.edges.map((edge) => ({
+      sourceKeywordId: edge.sourceKeywordId,
+      targetKeywordId: edge.targetKeywordId,
+      relevanceScore: edge.relevanceScore,
+    })),
   }),
 }

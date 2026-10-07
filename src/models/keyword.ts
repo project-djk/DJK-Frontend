@@ -1,3 +1,8 @@
+import type { Category } from '@/models/category'
+
+/** keyword 엔드포인트 에러 코드 (가정, 백엔드 확정 시 수정). 화면은 ApiError.code와 비교해 분기한다. */
+export type KeywordErrorCode = 'KEYWORD_NOT_FOUND' // /keywords/{keywordId}/* 404
+
 /** 키워드 기본 정보. 다른 모델에 중첩되는 공통 객체 */
 export interface Keyword {
   id: number
@@ -40,14 +45,28 @@ export interface RelatedKeyword {
   relevanceScore: number
 }
 
+/** 키워드 상세의 대표 연관어 (연관도 1위) */
+export interface TopRelatedKeyword extends RelatedKeyword {
+  /** 최근 30일 대비 연관도 변화량 (0~1 스케일). 비교할 값이 없으면 null */
+  relevanceChange: number | null
+}
+
+/** 연관어 순위 목록의 한 항목. 배열 순서가 순위다. */
+export interface RelatedKeywordRanking extends RelatedKeyword {
+  /** 최근 30일 대비 연관어 순위 변화량. 양수 = 상승, 신규 진입이면 null */
+  changeAmount: number | null
+}
+
 /** 키워드 상세 페이지 상단 영역 */
 export interface KeywordDetail {
   keyword: Keyword
+  /** 키워드가 속한 카테고리 (KEYWORD_CATEGORY) */
+  categories: Category[]
   /** 순위권 밖이면 null */
   trendRanking: RankingPosition | null
   potentialRanking: RankingPosition | null
-  /** 대표 연관어 (연관도 1위). 연관어가 없으면 null */
-  topRelatedKeyword: RelatedKeyword | null
+  /** 연관어가 없으면 null */
+  topRelatedKeyword: TopRelatedKeyword | null
   badges: Badge[]
   /** 검색 지수: 최신 트렌드 지수로 가정 (0~1) */
   trendScore: number
