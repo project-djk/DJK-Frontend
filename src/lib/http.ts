@@ -36,7 +36,7 @@ export interface RequestOptions {
  * 토큰 조회와 재발급을 외부에서 주입받아 HTTP Client ↔ auth 사이의 순환 import를 피한다.
  */
 export interface HttpClientConfig {
-  /** '/api/v1'. 개발 서버에서는 MSW 또는 Vite proxy가 받는다. */
+  /** '/api/v1' */
   baseUrl: string
   /** Authorization 헤더에 실을 access token (useAuthStore에서 조회) */
   getAccessToken(): string | null

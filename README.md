@@ -27,7 +27,7 @@ src/
 ├─ app/          # 라우터, 레이아웃, QueryClient 등 앱 전역 설정
 ├─ components/   # 공통 컴포넌트 (Header 등)
 ├─ lib/          # HTTP Client 구현, ApiError
-├─ mocks/        # MSW 핸들러와 목 데이터 (개발 서버 전용)
+├─ mocks/        # 목 DB 타입 선언 (목 API는 사용하지 않음)
 ├─ models/       # 화면에서 사용하는 모델 타입
 ├─ pages/        # 라우트 단위 페이지
 ├─ stores/       # Zustand 스토어
@@ -36,12 +36,12 @@ src/
 
 `@/`는 `src/`를 가리킵니다 (`tsconfig.app.json`의 `paths` + Vite `resolve.tsconfigPaths`).
 
-## 목 API (MSW)
+## 예시 응답 (백엔드 연결 전 미리보기)
 
-개발 서버에서는 `.env.development`의 `VITE_API_MOCKING=true`로 MSW가 켜져 `src/mocks/handlers.ts`에 등록된 엔드포인트에 목 응답을 돌려줍니다. 프로덕션 빌드에는 포함되지 않습니다.
+개발 서버에서는 `.env.development`의 `VITE_USE_PLACEHOLDER=true`로 API 함수가 HTTP 요청 대신 `src/api/<도메인>/placeholder.ts`의 예시 응답 DTO를 mapper에 넘깁니다. 화면 구조만 보기 위한 고정 응답이라 검색어·필터·정렬은 반영되지 않습니다. 프로덕션 빌드에는 포함되지 않습니다.
 
-- 끄기: `.env.development.local`에 `VITE_API_MOCKING=false`
-- 백엔드가 완성된 엔드포인트는 `src/mocks/handlers.ts`에서 해당 핸들러를 제거
+- 실제 API로 바꾸기: `.env.development.local`에 `VITE_USE_PLACEHOLDER=false` (변경 후 개발 서버 재시작)
+- 예시 응답 파일은 백엔드에 전달할 응답 형태 예시로도 쓸 수 있습니다.
 
 ## 메모
 

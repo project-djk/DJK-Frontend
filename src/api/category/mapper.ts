@@ -5,3 +5,7 @@ import type { Category } from '@/models/category'
 export interface CategoryMapper {
   toCategory(dto: CategoryDto): Category
 }
+
+export const categoryMapper: CategoryMapper = {
+  toCategory: (dto) => ({ id: dto.id, name: dto.name }),
+}

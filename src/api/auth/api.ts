@@ -1,3 +1,7 @@
+import type { AuthResponseDto } from '@/api/auth/dto'
+import { authMapper } from '@/api/auth/mapper'
+import { authPlaceholder } from '@/api/auth/placeholder'
+import { httpClient } from '@/api/client'
 import type {
   AuthSession,
   LoginInput,
@@ -20,4 +24,12 @@ export interface AuthApi {
   verifyCode(input: VerifyCodeInput): Promise<void>
   /** POST /auth/refresh: 화면에서 직접 호출하지 않음 (앱 시작 시 세션 복구, 401 응답 시 재발급용) */
   refresh(): Promise<AuthSession>
+}
+
+/** 세션 복구용 refresh만 구현. 나머지는 로그인·회원가입 화면 구현 시 추가해 AuthApi 전체를 만족시킨다. */
+export const authApi: Pick<AuthApi, 'refresh'> = {
+  refresh: async () =>
+    authMapper.toAuthSession(
+      __USE_PLACEHOLDER__ ? authPlaceholder.refresh() : await httpClient.post<AuthResponseDto>('/auth/refresh'),
+    ),
 }

@@ -1,3 +1,4 @@
+import type { CategoryDto } from '@/api/category/dto'
 import type { BadgeType, KeywordSearchSort } from '@/models/keyword'
 
 /** 키워드 기본 정보 (KEYWORD 테이블 기준). 다른 응답에 중첩되는 공통 객체 */
@@ -38,6 +39,18 @@ export interface RelatedKeywordDto {
   keyword: KeywordDto
   /** KEYWORD_RELATION.relevance_score (0~1) */
   relevanceScore: number
+}
+
+/** 키워드 상세의 대표 연관어 (연관도 1위) */
+export interface TopRelatedKeywordDto extends RelatedKeywordDto {
+  /** 최근 30일 대비 연관도 변화량 (0~1). 이력 테이블이 없어 백엔드 계산 방식 확인 필요 */
+  relevanceChange: number | null
+}
+
+/** 연관어 순위 목록의 한 항목 */
+export interface RelatedKeywordRankingDto extends RelatedKeywordDto {
+  /** 최근 30일 대비 연관어 순위 변화량 (양수 = 상승). 신규 진입이면 null. 이력 테이블이 없어 백엔드 계산 방식 확인 필요 */
+  changeAmount: number | null
 }
 
 /** GET /keywords/recommended 응답. TREND 최신 스냅샷 TOP N(DB 문서 기준 10), 순위 순 */
@@ -81,16 +94,18 @@ export interface KeywordSearchResponseDto {
 /** GET /keywords/{keywordId} 응답 */
 export interface KeywordDetailResponseDto {
   keyword: KeywordDto
+  /** KEYWORD_CATEGORY로 연결된 카테고리 */
+  categories: CategoryDto[]
   trendRanking: RankingPositionDto | null
   potentialRanking: RankingPositionDto | null
-  topRelatedKeyword: RelatedKeywordDto | null
+  topRelatedKeyword: TopRelatedKeywordDto | null
   badges: BadgeDto[]
   /** 검색 지수: 최신 TREND_INDEX_HISTORY.trend_score로 가정 */
   trendScore: number
 }
 
 /** GET /keywords/{keywordId}/relations 응답. 연관도 내림차순 (배열 순서 = 연관어 순위) */
-export type KeywordRelationsResponseDto = RelatedKeywordDto[]
+export type KeywordRelationsResponseDto = RelatedKeywordRankingDto[]
 
 /** GET /keywords/{keywordId}/trend-index 응답. 둘 다 시간 오름차순 */
 export interface TrendIndexResponseDto {
