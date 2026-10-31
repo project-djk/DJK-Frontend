@@ -38,13 +38,21 @@ src/
 
 ## 예시 응답 (백엔드 연결 전 미리보기)
 
-개발 서버에서는 `.env.development`의 `VITE_USE_PLACEHOLDER=true`로 API 함수가 HTTP 요청 대신 `src/api/<도메인>/placeholder.ts`의 예시 응답 DTO를 mapper에 넘깁니다. 화면 구조만 보기 위한 고정 응답이라 검색어·필터·정렬은 반영되지 않습니다. 프로덕션 빌드에는 포함되지 않습니다.
+개발 서버에서는 `.env.development`의 `VITE_USE_PLACEHOLDER=true`로 API 함수가 HTTP 요청 대신 `src/api/<도메인>/placeholder.ts`의 예시 응답 DTO를 mapper에 넘깁니다. 화면 구조만 보기 위한 고정 응답이라 검색어·필터·정렬은 반영되지 않습니다. 개발 서버와 Vercel Preview에서만 켤 수 있고, 그 외 빌드(Vercel Production 포함)에는 포함되지 않습니다.
 
 - 실제 API로 바꾸기: `.env.development.local`에 `VITE_USE_PLACEHOLDER=false` (변경 후 개발 서버 재시작)
+- Vercel Preview에서 켜기: Vercel 프로젝트 환경변수에 `VITE_USE_PLACEHOLDER=true`를 **Preview 환경에만** 추가
 - 예시 응답 파일은 백엔드에 전달할 응답 형태 예시로도 쓸 수 있습니다.
+
+## 배포 (Vercel)
+
+- PR을 열면 GitHub Actions CI(`.github/workflows/ci.yml`: lint · 타입 체크 · 빌드 · `npm audit`)와 Vercel Preview 배포가 함께 실행됩니다.
+- `main`에 머지되면 Vercel이 Production으로 배포합니다.
+- Node.js 버전은 `package.json`의 `engines.node`(24.x) 하나로 맞춥니다. Vercel과 CI가 모두 이 값을 읽습니다.
+- `vercel.json`이 `/api/`를 제외한 모든 경로를 `index.html`로 보냅니다 (SPA fallback).
+- `VITE_`로 시작하는 환경변수는 클라이언트 번들에 그대로 들어가므로 비밀 값을 넣지 않습니다.
 
 ## 메모
 
 - `react-router-dom`은 v8에서 없어졌습니다. `react-router`에서 import하고, `RouterProvider`만 `react-router/dom`에서 가져옵니다.
 - 서버 데이터는 TanStack Query로, UI 상태만 Zustand로 관리합니다.
-- 배포할 때는 모든 경로를 `index.html`로 보내는 SPA fallback 설정이 필요합니다.
