@@ -1,4 +1,5 @@
-# 품질 검사만 담당한다. 배포는 Vercel Git 연동이 한다 (PR → Preview, main → Production).
+# 품질 검사(verify)를 통과한 커밋만 Vercel CLI로 배포한다 (PR → Preview, main → Production).
+# Vercel Hobby는 조직 소유 비공개 저장소의 Git 연동 배포를 지원하지 않아 Git 연동 대신 이 방식을 쓴다.
 name: CI
 
 on:
@@ -11,11 +12,10 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # PR은 새 push가 오면 이전 실행을 취소한다. main은 커밋마다 결과가 남아야 하므로 취소하지 않는다.
+  # PR은 새 push가 오면 이전 실행을 취소한다. main은 실행 중인 배포를 끊지 않고 순서대로 처리한다.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # 브랜치 보호 규칙·Vercel Deployment Checks가 이 job 이름(verify)으로 체크를 찾으므로 바꾸면 설정도 같이 바꿔야 한다.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -29,3 +29,28 @@ jobs:
       - run: npm run lint -- --deny-warnings
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      DEPLOY_ENV: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+      PROD_FLAG: ${{ github.event_name == 'push' && '--prod' || '' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm install --global vercel@64.7.0
+      # Vercel 프로젝트의 환경변수(VITE_USE_PLACEHOLDER 등)와 빌드 설정을 내려받는다.
+      - run: vercel pull --yes --environment="$DEPLOY_ENV" --token="$VERCEL_TOKEN"
+      - run: vercel build $PROD_FLAG --token="$VERCEL_TOKEN"
+      # 대입문으로 받아야 배포 실패가 step 실패로 이어진다 (echo 안의 $(...)는 실패해도 성공으로 끝남).
+      - run: |
+          url=$(vercel deploy --prebuilt $PROD_FLAG --token="$VERCEL_TOKEN")
+          echo "### ${DEPLOY_ENV} 배포 완료: ${url}" >> "$GITHUB_STEP_SUMMARY"
