@@ -1,8 +1,5 @@
 import type { Category } from '@/models/category'
 
-/** keyword 엔드포인트 에러 코드 (가정, 백엔드 확정 시 수정). 화면은 ApiError.code와 비교해 분기한다. */
-export type KeywordErrorCode = 'KEYWORD_NOT_FOUND' // /keywords/{keywordId}/* 404
-
 /** 키워드 기본 정보. 다른 모델에 중첩되는 공통 객체 */
 export interface Keyword {
   id: number
