@@ -36,6 +36,13 @@ src/
 
 `@/`는 `src/`를 가리킵니다 (`tsconfig.app.json`의 `paths` + Vite `resolve.tsconfigPaths`).
 
+## 백엔드 연결
+
+- 백엔드: [project-djk/djk-backend](https://github.com/project-djk/djk-backend). API 명세의 기준은 노션 "DJK 트렌드 분석기 - API 명세서"입니다.
+- 모든 응답은 `{ isSuccess, message, details }`로 감싸져 있습니다. HTTP Client(`src/lib/http.ts`)가 성공이면 `details`를 반환하고, 실패면 `ApiError(status, message, details)`를 던집니다. 에러 코드가 없으므로 화면은 `status`로 분기합니다.
+- 백엔드에 CORS 설정이 없어서 브라우저는 항상 같은 출처의 `/api/v1`로 요청하고, 개발 서버가 `/api`를 `API_PROXY_TARGET`으로 넘깁니다. 기본값은 로컬 백엔드(`http://localhost:8080`)이고, 배포된 서버로 붙으려면 `.env.development.local`에 `API_PROXY_TARGET=http://3.34.140.255`를 넣습니다.
+- Vercel에서는 `vercel.json`의 rewrite가 `/api/*`를 EC2(`http://3.34.140.255`)로 넘깁니다. EC2에 탄력적 IP가 없어 인스턴스를 중지·시작하면 IP가 바뀌므로, 그때 `vercel.json`의 주소를 고칩니다.
+
 ## 예시 응답 (백엔드 연결 전 미리보기)
 
 개발 서버에서는 `.env.development`의 `VITE_USE_PLACEHOLDER=true`로 API 함수가 HTTP 요청 대신 `src/api/<도메인>/placeholder.ts`의 예시 응답 DTO를 mapper에 넘깁니다. 화면 구조만 보기 위한 고정 응답이라 검색어·필터·정렬은 반영되지 않습니다. 개발 서버와 Vercel Preview에서만 켤 수 있고, 그 외 빌드(Vercel Production 포함)에는 포함되지 않습니다.
@@ -51,7 +58,7 @@ src/
 - `main`에 머지되면 `verify`를 통과한 뒤 Production으로 배포됩니다.
 - 저장소 Secrets에 `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`가 필요합니다.
 - Node.js 버전은 `package.json`의 `engines.node`(24.x) 하나로 맞춥니다. Vercel과 CI가 모두 이 값을 읽습니다.
-- `vercel.json`이 `/api/`를 제외한 모든 경로를 `index.html`로 보냅니다 (SPA fallback).
+- `vercel.json`이 `/api/*`는 백엔드로, 나머지 모든 경로는 `index.html`로 보냅니다 (SPA fallback).
 - `VITE_`로 시작하는 환경변수는 클라이언트 번들에 그대로 들어가므로 비밀 값을 넣지 않습니다.
 
 ## 메모

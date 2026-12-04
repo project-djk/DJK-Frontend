@@ -12,7 +12,6 @@ import ChangeIndicator from '@/components/ChangeIndicator'
 import RankingPositionLabel from '@/components/RankingPositionLabel'
 import RelationGraph from '@/components/RelationGraph'
 import TrendIndexChart from '@/components/TrendIndexChart'
-import type { KeywordErrorCode } from '@/models/keyword'
 
 /** 연관어 순위 카드에 보여줄 개수 */
 const RELATED_RANKING_COUNT = 10
@@ -34,7 +33,7 @@ export function Component() {
   const relations = useKeywordRelations(keywordId)
   const relationGraph = useKeywordRelationGraph(keywordId)
 
-  if (detail.error?.code === ('KEYWORD_NOT_FOUND' satisfies KeywordErrorCode)) {
+  if (detail.error?.status === 404) {
     return (
       <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">키워드를 찾을 수 없습니다</h1>

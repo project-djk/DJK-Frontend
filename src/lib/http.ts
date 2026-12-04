@@ -1,20 +1,21 @@
-import type { ApiErrorResponseDto } from '@/api/common/dto'
+import type { ApiResponseDto } from '@/api/common/dto'
 
 /**
- * HTTP Client가 던지는 유일한 에러 타입. 화면은 code로 메시지를 분기한다.
- * - 실패 응답: status = HTTP 상태, code/message = ApiErrorResponseDto 값
- * - 네트워크 오류(서버 응답 없음): status = 0, code = 'NETWORK_ERROR'
+ * HTTP Client가 던지는 유일한 에러 타입. 백엔드 에러 응답에 코드가 없어서 화면은 status로 분기한다 (예: 404 = 키워드 없음).
+ * - 실패 응답: status = HTTP 상태, message/details = ApiResponseDto 값
+ * - 네트워크 오류(서버 응답 없음): status = 0
  * 요청 취소(AbortSignal)는 변환하지 않고 그대로 던진다.
  */
 export class ApiError extends Error {
   readonly status: number
-  readonly code: string
+  /** 파라미터 조합 오류(400)일 때 백엔드가 돌려준 값 (예: { trendMin: 90, trendMax: 50 }). 그 외에는 null */
+  readonly details: unknown
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, message: string, details: unknown = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
-    this.code = code
+    this.details = details
   }
 }
 
@@ -46,7 +47,7 @@ export interface HttpClientConfig {
 
 /**
  * fetch 래퍼. JSON 요청/응답, 쿠키 전송(credentials: 'include'), 2xx 외 응답의 ApiError 변환을 담당한다.
- * 본문이 없는 응답(204 등)은 undefined로 반환한다.
+ * 성공 응답은 ApiResponseDto 래퍼를 벗긴 details를 반환한다. 본문이 없는 응답(204 등)은 undefined로 반환한다.
  */
 export interface HttpClient {
   get<T>(path: string, options?: RequestOptions): Promise<T>
@@ -67,12 +68,13 @@ function buildUrl(baseUrl: string, path: string, params: QueryParams = {}): stri
   return `${baseUrl}${path}${query ? `?${query}` : ''}`
 }
 
+/** 본문이 ApiResponseDto가 아니면(프록시 오류 페이지 등) 상태 코드만 담은 메시지로 만든다. */
 async function toApiError(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as ApiErrorResponseDto
-    return new ApiError(response.status, body.code, body.message)
+    const body = (await response.json()) as ApiResponseDto<unknown>
+    return new ApiError(response.status, body.message, body.details)
   } catch {
-    return new ApiError(response.status, 'UNKNOWN_ERROR', `요청에 실패했습니다. (${response.status})`)
+    return new ApiError(response.status, `요청에 실패했습니다. (${response.status})`)
   }
 }
 
@@ -100,7 +102,7 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
       })
     } catch (error) {
       if (options.signal?.aborted) throw error
-      throw new ApiError(0, 'NETWORK_ERROR', '서버에 연결할 수 없습니다.')
+      throw new ApiError(0, '서버에 연결할 수 없습니다.')
     }
 
     if (response.status === 401 && accessToken && !retried && (await config.onUnauthorized())) {
@@ -109,7 +111,7 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
     if (!response.ok) throw await toApiError(response)
 
     const text = await response.text()
-    return (text ? JSON.parse(text) : undefined) as T
+    return (text ? (JSON.parse(text) as ApiResponseDto<T>).details : undefined) as T
   }
 
   return {
