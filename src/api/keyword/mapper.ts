@@ -1,4 +1,5 @@
 import { categoryMapper } from '@/api/category/mapper'
+import { toUnitScore } from '@/api/common/mapper'
 import type {
   BadgeDto,
   KeywordDetailResponseDto,
@@ -44,7 +45,7 @@ export interface KeywordMapper {
 export const keywordMapper: KeywordMapper = {
   toKeyword: (dto) => ({ id: dto.id, name: dto.name }),
   toBadge: (dto) => ({ badgeType: dto.badgeType, awardedAt: dto.awardedAt }),
-  toTrendPoint: (dto) => ({ measuredAt: dto.measuredAt, trendScore: dto.trendScore }),
+  toTrendPoint: (dto) => ({ measuredAt: dto.measuredAt, trendScore: toUnitScore(dto.trendScore) }),
   toRankingPosition: (dto) => ({ rank: dto.rank, changeAmount: dto.changeAmount }),
   toRelatedKeyword: (dto) => ({
     keyword: keywordMapper.toKeyword(dto.keyword),

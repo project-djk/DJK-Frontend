@@ -6,14 +6,14 @@ export interface Keyword {
   name: string
 }
 
-/** 뱃지 종류. 아이콘은 종류별로 통일한다. */
-export type BadgeKind = 'TOP100' | 'NEW' | 'REENTER' | 'RISING' | 'STEADY'
-
-/** 뱃지를 부여한 랭킹. 색으로 구분한다. */
-export type BadgeRankingType = 'TREND' | 'POTENTIAL'
-
-/** 뱃지 타입 = 랭킹 + 종류 (예: TREND_RISING), 10종. DB 문서의 ENUM 제안(6종)에서 확장했으므로 백엔드 확인 필요 */
-export type BadgeType = `${BadgeRankingType}_${BadgeKind}`
+/** 뱃지 타입 (백엔드 BadgeType ENUM, 6종). 한 키워드가 여러 개를 동시에 가질 수 있다. */
+export type BadgeType =
+  | 'TREND_NEW'
+  | 'POTENTIAL_NEW'
+  | 'TREND_REENTER'
+  | 'POTENTIAL_REENTER'
+  | 'RISING'
+  | 'STEADY'
 
 export interface Badge {
   badgeType: BadgeType
