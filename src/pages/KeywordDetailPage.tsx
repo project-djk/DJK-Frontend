@@ -8,7 +8,6 @@ import {
   useKeywordTrendIndex,
 } from '@/api/keyword/hooks'
 import BadgeChip from '@/components/BadgeChip'
-import ChangeIndicator from '@/components/ChangeIndicator'
 import RankingPositionLabel from '@/components/RankingPositionLabel'
 import RelationGraph from '@/components/RelationGraph'
 import TrendIndexChart from '@/components/TrendIndexChart'
@@ -30,7 +29,7 @@ export function Component() {
   const keywordId = Number(useParams().keywordId)
   const detail = useKeywordDetail(keywordId)
   const trendIndex = useKeywordTrendIndex(keywordId)
-  const relations = useKeywordRelations(keywordId)
+  const relations = useKeywordRelations(keywordId, { limit: RELATED_RANKING_COUNT })
   const relationGraph = useKeywordRelationGraph(keywordId)
 
   if (detail.error?.status === 404) {
@@ -45,8 +44,10 @@ export function Component() {
   }
 
   const history = trendIndex.data?.history ?? []
-  const latestScore = history.length > 0 ? toScore(history.at(-1)!.trendScore) : null
-  const scoreChange = history.length > 1 ? latestScore! - toScore(history[0].trendScore) : null
+  const searchScore = detail.data?.searchScore ?? null
+  const latestScore = searchScore === null ? null : toScore(searchScore)
+  const searchScoreChange = detail.data?.searchScoreChange ?? null
+  const scoreChange = searchScoreChange === null ? null : toScore(searchScoreChange)
   const top = detail.data?.topRelatedKeyword
 
   return (
@@ -60,10 +61,10 @@ export function Component() {
               <div className="flex items-center gap-2">
                 {detail.data.categories.map((category) => (
                   <span
-                    key={category.id}
+                    key={category}
                     className="rounded-full border border-zinc-200 px-2 py-0.5 text-[11px] font-medium text-zinc-600"
                   >
-                    {category.name}
+                    {category}
                   </span>
                 ))}
                 <span className="text-[11px] text-zinc-400">키워드 정보</span>
@@ -71,7 +72,7 @@ export function Component() {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <h1 className="mr-1 text-[28px] font-bold">{detail.data.keyword.name}</h1>
                 {detail.data.badges.map((badge) => (
-                  <BadgeChip key={badge.badgeType} type={badge.badgeType} />
+                  <BadgeChip key={badge} type={badge} />
                 ))}
               </div>
               <div className="mt-5 grid grid-cols-2 border-t border-zinc-200 pt-4">
@@ -107,21 +108,11 @@ export function Component() {
             <StatusMessage>연관어 데이터가 없습니다.</StatusMessage>
           ) : (
             <>
-              <Link
-                to={`/keywords/${top.keyword.id}`}
-                className="mt-3 self-start text-[34px] leading-tight font-bold hover:underline"
-              >
-                {top.keyword.name}
-              </Link>
+              <p className="mt-3 text-[34px] leading-tight font-bold">{top.name}</p>
               <p className="mt-1 text-xs text-zinc-500">가장 연관도 높은 단어</p>
               <div className="mt-auto flex items-center justify-between border-t border-zinc-200 pt-4">
                 <span className="text-xs text-zinc-500">연관도</span>
-                <span className="flex items-baseline gap-1.5">
-                  <span className="text-xl font-bold">{toScore(top.relevanceScore)}</span>
-                  {top.relevanceChange !== null && (
-                    <ChangeIndicator value={toScore(top.relevanceChange)} />
-                  )}
-                </span>
+                <span className="text-xl font-bold">{toScore(top.relevanceScore)}</span>
               </div>
             </>
           )}
@@ -146,7 +137,7 @@ export function Component() {
                       <TrendingDown aria-hidden className="size-3.5" />
                     )}
                     {scoreChange >= 0 ? '+' : '-'} {Math.abs(scoreChange)}
-                    <span className="sr-only">(최근 30일 대비)</span>
+                    <span className="sr-only">(직전 집계 대비)</span>
                   </span>
                 )}
               </p>
@@ -198,7 +189,6 @@ export function Component() {
         <Card className="py-5">
           <div className="flex items-center justify-between px-5">
             <h2 className="font-bold">키워드 연관어 순위</h2>
-            <span className="text-[11px] text-zinc-400">등락 · 최근 30일</span>
           </div>
           {!relations.data ? (
             <StatusMessage>
@@ -208,7 +198,7 @@ export function Component() {
             <StatusMessage>연관어 데이터가 없습니다.</StatusMessage>
           ) : (
             <ol className="mt-3 border-t border-zinc-200">
-              {relations.data.slice(0, RELATED_RANKING_COUNT).map((related, index) => (
+              {relations.data.map((related, index) => (
                 <li key={related.keyword.id} className="border-b border-zinc-100">
                   <Link
                     to={`/keywords/${related.keyword.id}`}
@@ -227,9 +217,6 @@ export function Component() {
                       />
                       <span className="relative pl-2 text-xs font-semibold">{related.keyword.name}</span>
                       <span className="sr-only">, 연관도 {toScore(related.relevanceScore)}</span>
-                    </span>
-                    <span className="w-8 text-right">
-                      <ChangeIndicator value={related.changeAmount} />
                     </span>
                   </Link>
                 </li>

@@ -8,6 +8,7 @@ import type {
   KeywordSearchInput,
   KeywordSearchResult,
   RelatedKeywordRanking,
+  RelatedKeywordRankingInput,
   RelationGraph,
   RelationGraphInput,
   TrendIndex,
@@ -22,7 +23,10 @@ export interface KeywordHooks {
   useKeywordSearch(input: KeywordSearchInput): UseQueryResult<KeywordSearchResult, ApiError>
   useKeywordDetail(keywordId: number): UseQueryResult<KeywordDetail, ApiError>
   useKeywordTrendIndex(keywordId: number): UseQueryResult<TrendIndex, ApiError>
-  useKeywordRelations(keywordId: number): UseQueryResult<RelatedKeywordRanking[], ApiError>
+  useKeywordRelations(
+    keywordId: number,
+    input?: RelatedKeywordRankingInput,
+  ): UseQueryResult<RelatedKeywordRanking[], ApiError>
   useKeywordRelationGraph(
     keywordId: number,
     input?: RelationGraphInput,
@@ -56,10 +60,10 @@ export const useKeywordTrendIndex: KeywordHooks['useKeywordTrendIndex'] = (keywo
     queryFn: () => keywordApi.getTrendIndex(keywordId),
   })
 
-export const useKeywordRelations: KeywordHooks['useKeywordRelations'] = (keywordId) =>
+export const useKeywordRelations: KeywordHooks['useKeywordRelations'] = (keywordId, input) =>
   useQuery<RelatedKeywordRanking[], ApiError>({
-    queryKey: ['keywords', keywordId, 'relations'],
-    queryFn: () => keywordApi.getRelations(keywordId),
+    queryKey: ['keywords', keywordId, 'relations', input],
+    queryFn: () => keywordApi.getRelations(keywordId, input),
   })
 
 export const useKeywordRelationGraph: KeywordHooks['useKeywordRelationGraph'] = (
