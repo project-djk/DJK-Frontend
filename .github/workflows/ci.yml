@@ -67,4 +67,6 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           URL: ${{ steps.deploy.outputs.url }}
           SHA: ${{ github.event.pull_request.head.sha }}
-        run: gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "Preview: ${URL} (커밋 ${SHA::7})"
+        # 값에 ': '가 있어 한 줄로 쓰면 YAML 오류가 나므로 블록으로 쓴다.
+        run: |
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "Preview: ${URL} (커밋 ${SHA::7})"
