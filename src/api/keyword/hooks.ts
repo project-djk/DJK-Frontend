@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react
 import { keywordApi } from '@/api/keyword/api'
 import type { ApiError } from '@/lib/http'
 import type {
-  Badge,
   Keyword,
   KeywordDetail,
   KeywordSearchInput,
@@ -31,7 +30,6 @@ export interface KeywordHooks {
     keywordId: number,
     input?: RelationGraphInput,
   ): UseQueryResult<RelationGraph, ApiError>
-  useKeywordBadges(keywordId: number): UseQueryResult<Badge[], ApiError>
 }
 
 export const useRecommendedKeywords: KeywordHooks['useRecommendedKeywords'] = (limit) =>

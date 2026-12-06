@@ -6,8 +6,6 @@
 2. [`docs/backend-integration.md`](docs/backend-integration.md): 프로젝트 개요, 진행 상황, 엔드포인트별 명세와 프론트 연결점, 병렬 작업 분할
 3. [`README.md`](README.md): 스택, 스크립트, 폴더 구조, 배포
 
-`docs/API-doc-v1.csv`, `docs/DB-Schema.md`는 백엔드 확정 전 초안이다. **참고하지 않는다.** 기준은 노션 API 명세서와 백엔드 코드다 (`docs/backend-integration.md` 1절).
-
 ## 작업 원칙
 
 - **먼저 생각하고 묻는다.** 가정은 드러내고, 해석이 여러 개면 고르지 말고 제시한다. 문서에 없는 결정(새 UI, 명세에 없는 필드 등)은 임의로 정하지 말고 사람에게 묻는다.

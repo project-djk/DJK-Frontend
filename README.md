@@ -26,7 +26,6 @@ src/
 ├─ app/          # 라우터, 레이아웃, QueryClient 등 앱 전역 설정
 ├─ components/   # 공통 컴포넌트 (Header 등)
 ├─ lib/          # HTTP Client 구현, ApiError
-├─ mocks/        # 목 DB 타입 선언 (사용하지 않음)
 ├─ models/       # 화면에서 사용하는 모델 타입
 ├─ pages/        # 라우트 단위 페이지
 └─ main.tsx
