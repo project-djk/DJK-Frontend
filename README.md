@@ -44,7 +44,7 @@ src/
 ## 배포 (Vercel)
 
 - 배포는 GitHub Actions(`.github/workflows/ci.yml`)가 Vercel CLI로 합니다. Vercel Hobby는 조직 소유 비공개 저장소의 Git 연동 배포를 지원하지 않아서 Git 연동 배포는 꺼 두었습니다 (`vercel.json`의 `git.deploymentEnabled`).
-- PR을 열면 `verify`(lint · 타입 체크 · 빌드 · `npm audit`)를 통과한 뒤 Preview로 배포됩니다. URL은 Actions 실행 요약(Summary)에 나옵니다.
+- PR을 열면 `verify`(lint · 타입 체크 · 빌드 · `npm audit`)를 통과한 뒤 Preview로 배포됩니다. URL은 PR 댓글과 Actions 실행 요약(Summary)에 나옵니다.
 - `main`에 머지되면 `verify`를 통과한 뒤 Production으로 배포됩니다.
 - 저장소 Secrets에 `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`가 필요합니다.
 - Node.js 버전은 `package.json`의 `engines.node`(24.x) 하나로 맞춥니다. Vercel과 CI가 모두 이 값을 읽습니다.

@@ -34,6 +34,10 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # Preview URL을 PR 댓글로 달기 위해 필요하다.
+      pull-requests: write
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -47,10 +51,20 @@ jobs:
           node-version-file: package.json
           cache: npm
       - run: npm install --global vercel@64.7.0
-      # Vercel 프로젝트의 환경변수(VITE_USE_PLACEHOLDER 등)와 빌드 설정을 내려받는다.
+      # Vercel 프로젝트의 환경변수와 빌드 설정을 내려받는다.
       - run: vercel pull --yes --environment="$DEPLOY_ENV" --token="$VERCEL_TOKEN"
       - run: vercel build $PROD_FLAG --token="$VERCEL_TOKEN"
       # 대입문으로 받아야 배포 실패가 step 실패로 이어진다 (echo 안의 $(...)는 실패해도 성공으로 끝남).
-      - run: |
+      - id: deploy
+        run: |
           url=$(vercel deploy --prebuilt $PROD_FLAG --token="$VERCEL_TOKEN")
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
           echo "### ${DEPLOY_ENV} 배포 완료: ${url}" >> "$GITHUB_STEP_SUMMARY"
+      # Git 연동 배포를 꺼서 Vercel 봇 댓글이 없으므로 직접 단다. 새 push가 오면 새로 달지 않고 같은 댓글을 고친다.
+      - if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "Preview: ${URL} (커밋 ${SHA::7})"

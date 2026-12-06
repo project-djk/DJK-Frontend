@@ -45,5 +45,5 @@ API_PROXY_TARGET=http://3.34.140.255
 - `main`에 직접 커밋하지 않는다. 브랜치를 만들어 PR을 연다. **`main`에 머지되면 바로 Production에 배포된다.**
 - 커밋 메시지는 한국어 Conventional Commits: `feat: ...`, `fix: ...`, `chore: ...`, `docs: ...`.
 - PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 형식을 따른다.
-- PR을 열면 CI(`verify`: lint, 빌드, `npm audit`)가 돌고 통과하면 Vercel Preview가 배포된다. URL은 Actions 실행 요약(Summary)에 나온다.
+- PR을 열면 CI(`verify`: lint, 빌드, `npm audit`)가 돌고 통과하면 Vercel Preview가 배포된다. URL은 PR 댓글과 Actions 실행 요약(Summary)에 나온다.
 - 병렬 작업 중이면 `docs/backend-integration.md` 6절의 **파일 경계**를 지킨다. 다른 작업 영역의 코드는 고치지 않는다. 고쳐야 하면 멈추고 사람에게 알린다.
