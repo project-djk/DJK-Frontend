@@ -56,42 +56,69 @@ export interface RelatedKeywordRankingDto extends RelatedKeywordDto {
   changeAmount: number | null
 }
 
-/** GET /keywords/recommended 응답. TREND 최신 스냅샷 TOP N(DB 문서 기준 10), 순위 순 */
-export type RecommendedKeywordsResponseDto = KeywordDto[]
+/** GET /keywords/recommended 쿼리 파라미터 */
+export interface RecommendedKeywordsParamsDto {
+  /** 1~100, 기본 10 */
+  limit?: number
+}
 
-/** GET /keywords/search 쿼리 파라미터. 배열은 같은 키를 반복해 전달한다 (예: categoryIds=1&categoryIds=2). */
+/** 추천 검색어 한 항목 */
+export interface RecommendedKeywordDto {
+  keywordId: number
+  keywordName: string
+  /** 트렌드 지수 (0~100) */
+  trendScore: number
+  rankPosition: number
+}
+
+/** GET /keywords/recommended 응답. TREND 최신 스냅샷 1위부터 limit개, 순위 순 */
+export interface RecommendedKeywordsResponseDto {
+  /** 스냅샷이 없으면 null (keywords도 빈 배열) */
+  snapshotAt: string | null
+  keywords: RecommendedKeywordDto[]
+}
+
+/** GET /keywords/search 쿼리 파라미터. 배열은 같은 키를 반복해 전달한다 (예: badgeType=RISING&badgeType=STEADY). */
 export interface KeywordSearchParamsDto {
-  query?: string
-  categoryIds?: number[]
-  badgeTypes?: BadgeType[]
-  minTrendScore?: number
-  maxTrendScore?: number
-  startDate?: string
-  endDate?: string
+  q?: string
+  badgeType?: BadgeType[]
+  /** trendLine 기간. 백엔드 기본 7D */
+  period?: '7D' | '30D' | '90D'
   sort?: KeywordSearchSort
   page?: number
   size?: number
 }
 
+/** 검색 결과의 랭킹 위치. 랭킹에 없으면 null */
+export interface KeywordSearchRankingDto {
+  rankPosition: number
+  /** 직전 스냅샷 순위 − 현재 순위 (양수 = 상승). 직전 스냅샷에 없었으면 null */
+  rankChange: number | null
+}
+
 export interface KeywordSearchItemDto {
-  keyword: KeywordDto
-  trendRanking: RankingPositionDto | null
-  potentialRanking: RankingPositionDto | null
-  badges: BadgeDto[]
-  /** 연관도 내림차순 */
-  relatedKeywords: RelatedKeywordDto[]
-  /** 최근 30일 TREND_INDEX_HISTORY */
-  recentTrend: TrendPointDto[]
+  keywordId: number
+  keywordName: string
+  /** 카테고리 이름 */
+  categories: string[]
+  /** 연관어 이름. 연관도 내림차순, 최대 4개 */
+  relatedKeywords: string[]
+  badges: BadgeType[]
+  trend: (KeywordSearchRankingDto & { /** 0~100 */ trendScore: number }) | null
+  potential: (KeywordSearchRankingDto & { /** 0~100 */ score: number }) | null
+  /** period 기간의 트렌드 지수, 시간 오름차순 */
+  trendLine: TrendPointDto[]
 }
 
 /** GET /keywords/search 응답 */
 export interface KeywordSearchResponseDto {
-  /** 순위 기준 RANKING_SNAPSHOT.snapshot_at (ISO 8601) */
-  snapshotAt: string
-  items: KeywordSearchItemDto[]
+  /** 순위 기준 스냅샷 시점 (KST, 오프셋 없음). 스냅샷이 없으면 null */
+  snapshotAt: string | null
   page: number
   size: number
-  totalCount: number
+  totalElements: number
+  totalPages: number
+  items: KeywordSearchItemDto[]
 }
 
 /** GET /keywords/{keywordId} 응답 */

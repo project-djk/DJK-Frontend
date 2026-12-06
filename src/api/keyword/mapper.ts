@@ -6,6 +6,7 @@ import type {
   KeywordDto,
   KeywordSearchResponseDto,
   RankingPositionDto,
+  RecommendedKeywordsResponseDto,
   RelatedKeywordDto,
   RelatedKeywordRankingDto,
   RelationGraphResponseDto,
@@ -36,6 +37,7 @@ export interface KeywordMapper {
   toRelatedKeyword(dto: RelatedKeywordDto): RelatedKeyword
   toTopRelatedKeyword(dto: TopRelatedKeywordDto): TopRelatedKeyword
   toRelatedKeywordRanking(dto: RelatedKeywordRankingDto): RelatedKeywordRanking
+  toRecommendedKeywords(dto: RecommendedKeywordsResponseDto): Keyword[]
   toKeywordSearchResult(dto: KeywordSearchResponseDto): KeywordSearchResult
   toKeywordDetail(dto: KeywordDetailResponseDto): KeywordDetail
   toTrendIndex(dto: TrendIndexResponseDto): TrendIndex
@@ -59,19 +61,24 @@ export const keywordMapper: KeywordMapper = {
     ...keywordMapper.toRelatedKeyword(dto),
     changeAmount: dto.changeAmount,
   }),
+  toRecommendedKeywords: (dto) =>
+    dto.keywords.map((keyword) => ({ id: keyword.keywordId, name: keyword.keywordName })),
   toKeywordSearchResult: (dto) => ({
     snapshotAt: dto.snapshotAt,
     items: dto.items.map((item) => ({
-      keyword: keywordMapper.toKeyword(item.keyword),
-      trendRanking: item.trendRanking && keywordMapper.toRankingPosition(item.trendRanking),
-      potentialRanking: item.potentialRanking && keywordMapper.toRankingPosition(item.potentialRanking),
-      badges: item.badges.map(keywordMapper.toBadge),
-      relatedKeywords: item.relatedKeywords.map(keywordMapper.toRelatedKeyword),
-      recentTrend: item.recentTrend.map(keywordMapper.toTrendPoint),
+      keyword: { id: item.keywordId, name: item.keywordName },
+      trendRanking: item.trend && { rank: item.trend.rankPosition, changeAmount: item.trend.rankChange },
+      potentialRanking: item.potential && {
+        rank: item.potential.rankPosition,
+        changeAmount: item.potential.rankChange,
+      },
+      badges: item.badges,
+      relatedKeywords: item.relatedKeywords,
+      recentTrend: item.trendLine.map(keywordMapper.toTrendPoint),
     })),
     page: dto.page,
     size: dto.size,
-    totalCount: dto.totalCount,
+    totalCount: dto.totalElements,
   }),
   toKeywordDetail: (dto) => ({
     keyword: keywordMapper.toKeyword(dto.keyword),
