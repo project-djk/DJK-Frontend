@@ -27,35 +27,25 @@ export type QueryParams = Record<
 export interface RequestOptions {
   /** URL 쿼리 파라미터. null/undefined 값은 제외된다. */
   params?: QueryParams
-  headers?: Record<string, string>
   /** TanStack Query의 요청 취소 신호 전달용 */
   signal?: AbortSignal
 }
 
-/**
- * HTTP Client 생성 설정.
- * 토큰 조회와 재발급을 외부에서 주입받아 HTTP Client ↔ auth 사이의 순환 import를 피한다.
- */
+/** HTTP Client 생성 설정 */
 export interface HttpClientConfig {
   /** '/api/v1' */
   baseUrl: string
-  /** Authorization 헤더에 실을 access token (useAuthStore에서 조회) */
-  getAccessToken(): string | null
-  /** access token을 실은 요청이 401을 받았을 때 호출. true를 반환하면 원래 요청을 1회 재시도한다. */
-  onUnauthorized(): Promise<boolean>
 }
 
 /**
- * fetch 래퍼. JSON 요청/응답, 쿠키 전송(credentials: 'include'), 2xx 외 응답의 ApiError 변환을 담당한다.
- * 성공 응답은 ApiResponseDto 래퍼를 벗긴 details를 반환한다. 본문이 없는 응답(204 등)은 undefined로 반환한다.
+ * fetch 래퍼. 2xx 외 응답의 ApiError 변환을 담당한다. 백엔드 API가 모두 GET이라 get만 둔다.
+ * 성공 응답은 ApiResponseDto 래퍼를 벗긴 details를 반환한다.
  */
 export interface HttpClient {
   get<T>(path: string, options?: RequestOptions): Promise<T>
-  post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>
-  put<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>
 }
 
-/** 배열 값은 같은 키를 반복한다 (예: categoryIds=1&categoryIds=2). */
+/** 배열 값은 같은 키를 반복한다 (예: badgeType=RISING&badgeType=STEADY). */
 function buildUrl(baseUrl: string, path: string, params: QueryParams = {}): string {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
@@ -68,57 +58,36 @@ function buildUrl(baseUrl: string, path: string, params: QueryParams = {}): stri
   return `${baseUrl}${path}${query ? `?${query}` : ''}`
 }
 
-/** 본문이 ApiResponseDto가 아니면(프록시 오류 페이지 등) 상태 코드만 담은 메시지로 만든다. */
+/**
+ * 본문이 ApiResponseDto가 아니면 상태 코드만 담은 메시지로 만든다.
+ * 예: 없는 경로의 Spring 기본 404 { timestamp, status, error, path }, 프록시 오류 페이지
+ */
 async function toApiError(response: Response): Promise<ApiError> {
+  const fallback = `요청에 실패했습니다. (${response.status})`
   try {
-    const body = (await response.json()) as ApiResponseDto<unknown>
-    return new ApiError(response.status, body.message, body.details)
+    const body = (await response.json()) as Partial<ApiResponseDto<unknown>>
+    return typeof body.message === 'string'
+      ? new ApiError(response.status, body.message, body.details ?? null)
+      : new ApiError(response.status, fallback)
   } catch {
-    return new ApiError(response.status, `요청에 실패했습니다. (${response.status})`)
+    return new ApiError(response.status, fallback)
   }
 }
 
 export function createHttpClient(config: HttpClientConfig): HttpClient {
-  async function request<T>(
-    method: string,
-    path: string,
-    body: unknown,
-    options: RequestOptions = {},
-    retried = false,
-  ): Promise<T> {
-    const accessToken = config.getAccessToken()
-    const headers: Record<string, string> = {}
-    if (body !== undefined) headers['Content-Type'] = 'application/json'
-    if (accessToken) headers.Authorization = `Bearer ${accessToken}`
-
-    let response: Response
-    try {
-      response = await fetch(buildUrl(config.baseUrl, path, options.params), {
-        method,
-        headers: { ...headers, ...options.headers },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        credentials: 'include',
-        signal: options.signal,
-      })
-    } catch (error) {
-      if (options.signal?.aborted) throw error
-      throw new ApiError(0, '서버에 연결할 수 없습니다.')
-    }
-
-    if (response.status === 401 && accessToken && !retried && (await config.onUnauthorized())) {
-      return request<T>(method, path, body, options, true)
-    }
-    if (!response.ok) throw await toApiError(response)
-
-    const text = await response.text()
-    return (text ? (JSON.parse(text) as ApiResponseDto<T>).details : undefined) as T
-  }
-
   return {
-    get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, undefined, options),
-    post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
-      request<T>('POST', path, body, options),
-    put: <T>(path: string, body?: unknown, options?: RequestOptions) =>
-      request<T>('PUT', path, body, options),
+    get: async <T>(path: string, options: RequestOptions = {}): Promise<T> => {
+      let response: Response
+      try {
+        response = await fetch(buildUrl(config.baseUrl, path, options.params), {
+          signal: options.signal,
+        })
+      } catch (error) {
+        if (options.signal?.aborted) throw error
+        throw new ApiError(0, '서버에 연결할 수 없습니다.')
+      }
+      if (!response.ok) throw await toApiError(response)
+      return ((await response.json()) as ApiResponseDto<T>).details
+    },
   }
 }

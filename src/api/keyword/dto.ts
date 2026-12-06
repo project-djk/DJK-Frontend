@@ -17,11 +17,14 @@ export interface BadgeDto {
   awardedAt: string
 }
 
-/** 트렌드 지수 시계열의 한 점 (TREND_INDEX_HISTORY 기준) */
+/**
+ * 트렌드 지수 시계열의 한 점 (TREND_INDEX_HISTORY 기준).
+ * 검색 trendLine, 랭킹 trendLine, trend-index history/forecast가 같은 형태라 공용으로 쓴다.
+ */
 export interface TrendPointDto {
-  /** TREND_INDEX_HISTORY.measured_at (ISO 8601) */
+  /** TREND_INDEX_HISTORY.measured_at (KST, 오프셋 없음. 예: '2026-12-04T15:00:00') */
   measuredAt: string
-  /** TREND_INDEX_HISTORY.trend_score (0~1) */
+  /** 트렌드 지수 (0~100, 반올림하지 않음) */
   trendScore: number
 }
 

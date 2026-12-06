@@ -9,7 +9,6 @@ import type {
   TrendIndexResponseDto,
 } from '@/api/keyword/dto'
 import { keywordMapper } from '@/api/keyword/mapper'
-import { keywordPlaceholder } from '@/api/keyword/placeholder'
 import type {
   Badge,
   Keyword,
@@ -44,35 +43,28 @@ export interface KeywordApi {
 export const keywordApi: Omit<KeywordApi, 'getRecommended' | 'getBadges'> = {
   search: async (input) => {
     const params: KeywordSearchParamsDto = { ...input }
-    const dto = __USE_PLACEHOLDER__
-      ? keywordPlaceholder.search()
-      : await httpClient.get<KeywordSearchResponseDto>('/keywords/search', { params: { ...params } })
-    return keywordMapper.toKeywordSearchResult(dto)
+    return keywordMapper.toKeywordSearchResult(
+      await httpClient.get<KeywordSearchResponseDto>('/keywords/search', { params: { ...params } }),
+    )
   },
   getDetail: async (keywordId) =>
     keywordMapper.toKeywordDetail(
-      __USE_PLACEHOLDER__
-        ? keywordPlaceholder.getDetail(keywordId)
-        : await httpClient.get<KeywordDetailResponseDto>(`/keywords/${keywordId}`),
+      await httpClient.get<KeywordDetailResponseDto>(`/keywords/${keywordId}`),
     ),
   getTrendIndex: async (keywordId) =>
     keywordMapper.toTrendIndex(
-      __USE_PLACEHOLDER__
-        ? keywordPlaceholder.getTrendIndex()
-        : await httpClient.get<TrendIndexResponseDto>(`/keywords/${keywordId}/trend-index`),
+      await httpClient.get<TrendIndexResponseDto>(`/keywords/${keywordId}/trend-index`),
     ),
   getRelations: async (keywordId) =>
-    (__USE_PLACEHOLDER__
-      ? keywordPlaceholder.getRelations(keywordId)
-      : await httpClient.get<KeywordRelationsResponseDto>(`/keywords/${keywordId}/relations`)
-    ).map(keywordMapper.toRelatedKeywordRanking),
+    (await httpClient.get<KeywordRelationsResponseDto>(`/keywords/${keywordId}/relations`)).map(
+      keywordMapper.toRelatedKeywordRanking,
+    ),
   getRelationGraph: async (keywordId, input = {}) => {
     const params: RelationGraphParamsDto = { ...input }
-    const dto = __USE_PLACEHOLDER__
-      ? keywordPlaceholder.getRelationGraph(keywordId)
-      : await httpClient.get<RelationGraphResponseDto>(`/keywords/${keywordId}/relation-graph`, {
-          params: { ...params },
-        })
-    return keywordMapper.toRelationGraph(dto)
+    return keywordMapper.toRelationGraph(
+      await httpClient.get<RelationGraphResponseDto>(`/keywords/${keywordId}/relation-graph`, {
+        params: { ...params },
+      }),
+    )
   },
 }
