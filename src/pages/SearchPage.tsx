@@ -10,8 +10,8 @@ import Sparkline from '@/components/Sparkline'
 import type { BadgeType, KeywordSearchSort } from '@/models/keyword'
 
 const SORT_LABELS: Record<KeywordSearchSort, string> = {
-  TREND_RANK: '트렌드 랭킹',
-  POTENTIAL_RANK: '포텐셜 트렌드 랭킹',
+  TREND: '트렌드 랭킹',
+  POTENTIAL: '포텐셜 트렌드 랭킹',
 }
 
 interface SearchFilters {
@@ -26,7 +26,7 @@ function readFilters(params: URLSearchParams): SearchFilters {
   return {
     query: params.get('query')?.trim() ?? '',
     badgeTypes: BADGE_TYPES.filter((type) => badgeParams.includes(type)),
-    sort: params.get('sort') === 'POTENTIAL_RANK' ? 'POTENTIAL_RANK' : 'TREND_RANK',
+    sort: params.get('sort') === 'POTENTIAL' ? 'POTENTIAL' : 'TREND',
   }
 }
 
@@ -35,7 +35,7 @@ function toSearchParams({ query, badgeTypes, sort }: SearchFilters) {
   const params = new URLSearchParams()
   if (query) params.set('query', query)
   for (const type of badgeTypes) params.append('badgeTypes', type)
-  if (sort !== 'TREND_RANK') params.set('sort', sort)
+  if (sort !== 'TREND') params.set('sort', sort)
   return params
 }
 
@@ -168,7 +168,7 @@ export function Component() {
           {SORT_LABELS[filters.sort]}
           <span className="ml-2 text-xs font-medium text-zinc-500">총 {data?.totalCount ?? 0}건</span>
         </h2>
-        {data && (
+        {data?.snapshotAt && (
           <p className="flex items-center gap-1 text-xs text-zinc-500">
             <Clock aria-hidden className="size-3.5" />
             업데이트 일시 {formatDateTime(data.snapshotAt)}
@@ -207,14 +207,14 @@ export function Component() {
                       {item.keyword.name}
                     </Link>
                     {item.badges.map((badge) => (
-                      <BadgeChip key={badge.badgeType} type={badge.badgeType} />
+                      <BadgeChip key={badge} type={badge} />
                     ))}
                   </div>
                   {item.relatedKeywords.length > 0 && (
                     <p className="mt-1 text-xs text-zinc-400">
                       연관어{' '}
                       <span className="text-zinc-500">
-                        {item.relatedKeywords.map((related) => related.keyword.name).join(', ')}
+                        {item.relatedKeywords.join(', ')}
                       </span>
                     </p>
                   )}

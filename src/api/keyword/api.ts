@@ -4,6 +4,8 @@ import type {
   KeywordRelationsResponseDto,
   KeywordSearchParamsDto,
   KeywordSearchResponseDto,
+  RecommendedKeywordsParamsDto,
+  RecommendedKeywordsResponseDto,
   RelationGraphParamsDto,
   RelationGraphResponseDto,
   TrendIndexResponseDto,
@@ -23,8 +25,8 @@ import type {
 
 /** /api/v1/keywords/* 호출. 요청은 Input → DTO, 응답은 DTO → 모델로 변환해 DTO가 이 계층 밖으로 나가지 않게 한다. */
 export interface KeywordApi {
-  /** GET /keywords/recommended: 메인 추천 검색어 */
-  getRecommended(): Promise<Keyword[]>
+  /** GET /keywords/recommended: 메인 추천 검색어 (TREND 최신 스냅샷 1위부터 limit개) */
+  getRecommended(limit?: number): Promise<Keyword[]>
   /** GET /keywords/search: 상세 검색 */
   search(input: KeywordSearchInput): Promise<KeywordSearchResult>
   /** GET /keywords/{keywordId}: 키워드 상세 페이지 상단 영역 */
@@ -39,10 +41,26 @@ export interface KeywordApi {
   getBadges(keywordId: number): Promise<Badge[]>
 }
 
-/** 검색·상세 경로만 구현. getRecommended, getBadges는 해당 화면 구현 시 추가해 KeywordApi 전체를 만족시킨다. */
-export const keywordApi: Omit<KeywordApi, 'getRecommended' | 'getBadges'> = {
-  search: async (input) => {
-    const params: KeywordSearchParamsDto = { ...input }
+/** getBadges는 쓰는 화면이 없어 구현하지 않는다. */
+export const keywordApi: Omit<KeywordApi, 'getBadges'> = {
+  getRecommended: async (limit) => {
+    const params: RecommendedKeywordsParamsDto = { limit }
+    return keywordMapper.toRecommendedKeywords(
+      await httpClient.get<RecommendedKeywordsResponseDto>('/keywords/recommended', {
+        params: { ...params },
+      }),
+    )
+  },
+  /** 표 머리가 "추이 · 최근 30일"이라 period는 30D로 고정한다 (백엔드 기본 7D). */
+  search: async ({ query, badgeTypes, sort, page, size }) => {
+    const params: KeywordSearchParamsDto = {
+      q: query,
+      badgeType: badgeTypes,
+      period: '30D',
+      sort,
+      page,
+      size,
+    }
     return keywordMapper.toKeywordSearchResult(
       await httpClient.get<KeywordSearchResponseDto>('/keywords/search', { params: { ...params } }),
     )

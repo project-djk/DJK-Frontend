@@ -94,20 +94,14 @@ export interface RelationGraph {
   edges: RelationGraphEdge[]
 }
 
-/** 정렬 기준. 해당 랭킹의 순위 오름차순이며 순위권 밖(null)은 뒤로 간다. */
-export type KeywordSearchSort = 'TREND_RANK' | 'POTENTIAL_RANK'
+/** 정렬 기준. 트렌드 지수순 / Potential 점수순이며 값이 없는 키워드는 뒤로 간다. */
+export type KeywordSearchSort = 'TREND' | 'POTENTIAL'
 
 export interface KeywordSearchInput {
-  /** 키워드/연관어 일치 검색어 */
+  /** 키워드 이름 포함 검색 + 이름이 정확히 같은 키워드의 연관어 */
   query?: string
-  categoryIds?: number[]
+  /** 하나라도 가진 키워드 */
   badgeTypes?: BadgeType[]
-  /** 트렌드 지수 범위 (0~1) */
-  minTrendScore?: number
-  maxTrendScore?: number
-  /** 기간 (YYYY-MM-DD) */
-  startDate?: string
-  endDate?: string
   sort?: KeywordSearchSort
   /** 0부터 시작 */
   page?: number
@@ -119,16 +113,16 @@ export interface KeywordSearchItem {
   /** 순위권 밖이면 null */
   trendRanking: RankingPosition | null
   potentialRanking: RankingPosition | null
-  badges: Badge[]
-  /** 연관도 내림차순 */
-  relatedKeywords: RelatedKeyword[]
+  badges: BadgeType[]
+  /** 연관어 이름. 연관도 내림차순, 최대 4개 */
+  relatedKeywords: string[]
   /** 최근 30일 추이 (스파크라인용) */
   recentTrend: TrendPoint[]
 }
 
 export interface KeywordSearchResult {
-  /** 순위 기준 스냅샷 집계 시점 (ISO 8601) */
-  snapshotAt: string
+  /** 순위 기준 스냅샷 집계 시점 (KST, 오프셋 없음). 스냅샷이 없으면 null */
+  snapshotAt: string | null
   items: KeywordSearchItem[]
   page: number
   size: number

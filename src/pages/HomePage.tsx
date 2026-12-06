@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { useRanking } from '@/api/ranking/hooks'
+import { useRecommendedKeywords } from '@/api/keyword/hooks'
 import TrendKeywordMarquee from '@/components/TrendKeywordMarquee'
 
 /** 추천 검색어로 노출할 트렌드 랭킹 상위 개수 */
@@ -8,9 +8,7 @@ const RECOMMENDED_KEYWORD_COUNT = 10
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const { data: ranking } = useRanking('TREND')
-  const keywords =
-    ranking?.items.slice(0, RECOMMENDED_KEYWORD_COUNT).map((item) => item.keyword) ?? []
+  const { data: keywords = [] } = useRecommendedKeywords(RECOMMENDED_KEYWORD_COUNT)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
