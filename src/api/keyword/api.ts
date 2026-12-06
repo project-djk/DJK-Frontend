@@ -1,6 +1,7 @@
 import { httpClient } from '@/api/client'
 import type {
   KeywordDetailResponseDto,
+  KeywordRelationsParamsDto,
   KeywordRelationsResponseDto,
   KeywordSearchParamsDto,
   KeywordSearchResponseDto,
@@ -8,6 +9,7 @@ import type {
   RecommendedKeywordsResponseDto,
   RelationGraphParamsDto,
   RelationGraphResponseDto,
+  TrendIndexParamsDto,
   TrendIndexResponseDto,
 } from '@/api/keyword/dto'
 import { keywordMapper } from '@/api/keyword/mapper'
@@ -18,6 +20,7 @@ import type {
   KeywordSearchInput,
   KeywordSearchResult,
   RelatedKeywordRanking,
+  RelatedKeywordRankingInput,
   RelationGraph,
   RelationGraphInput,
   TrendIndex,
@@ -34,7 +37,7 @@ export interface KeywordApi {
   /** GET /keywords/{keywordId}/trend-index: 트렌드 지수 그래프 (과거 시계열 + 예측치) */
   getTrendIndex(keywordId: number): Promise<TrendIndex>
   /** GET /keywords/{keywordId}/relations: 연관어 순위 리스트 (연관도 내림차순) */
-  getRelations(keywordId: number): Promise<RelatedKeywordRanking[]>
+  getRelations(keywordId: number, input?: RelatedKeywordRankingInput): Promise<RelatedKeywordRanking[]>
   /** GET /keywords/{keywordId}/relation-graph: 연관어 그래프 (노드/엣지) */
   getRelationGraph(keywordId: number, input?: RelationGraphInput): Promise<RelationGraph>
   /** GET /keywords/{keywordId}/badges: 활성 뱃지 목록 */
@@ -69,14 +72,22 @@ export const keywordApi: Omit<KeywordApi, 'getBadges'> = {
     keywordMapper.toKeywordDetail(
       await httpClient.get<KeywordDetailResponseDto>(`/keywords/${keywordId}`),
     ),
-  getTrendIndex: async (keywordId) =>
-    keywordMapper.toTrendIndex(
-      await httpClient.get<TrendIndexResponseDto>(`/keywords/${keywordId}/trend-index`),
-    ),
-  getRelations: async (keywordId) =>
-    (await httpClient.get<KeywordRelationsResponseDto>(`/keywords/${keywordId}/relations`)).map(
-      keywordMapper.toRelatedKeywordRanking,
-    ),
+  getTrendIndex: async (keywordId) => {
+    // 화면 카드가 "최근 30일"을 표시한다
+    const params: TrendIndexParamsDto = { period: '30D' }
+    return keywordMapper.toTrendIndex(
+      await httpClient.get<TrendIndexResponseDto>(`/keywords/${keywordId}/trend-index`, {
+        params: { ...params },
+      }),
+    )
+  },
+  getRelations: async (keywordId, input = {}) => {
+    const params: KeywordRelationsParamsDto = { ...input }
+    const dto = await httpClient.get<KeywordRelationsResponseDto>(`/keywords/${keywordId}/relations`, {
+      params: { ...params },
+    })
+    return dto.relations.map(keywordMapper.toRelatedKeywordRanking)
+  },
   getRelationGraph: async (keywordId, input = {}) => {
     const params: RelationGraphParamsDto = { ...input }
     return keywordMapper.toRelationGraph(

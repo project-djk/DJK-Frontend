@@ -1,4 +1,3 @@
-import type { CategoryDto } from '@/api/category/dto'
 import type { BadgeType, KeywordSearchSort } from '@/models/keyword'
 
 /** 키워드 기본 정보 (KEYWORD 테이블 기준). 다른 응답에 중첩되는 공통 객체 */
@@ -44,16 +43,21 @@ export interface RelatedKeywordDto {
   relevanceScore: number
 }
 
-/** 키워드 상세의 대표 연관어 (연관도 1위) */
-export interface TopRelatedKeywordDto extends RelatedKeywordDto {
-  /** 최근 30일 대비 연관도 변화량 (0~1). 이력 테이블이 없어 백엔드 계산 방식 확인 필요 */
-  relevanceChange: number | null
+/** 키워드 상세의 대표 연관어 (연관도 1위). keywordId는 오지 않는다. */
+export interface TopRelatedKeywordDto {
+  keywordName: string
+  /** 연관도 (0~100, 반올림하지 않음) */
+  relevanceScore: number
 }
 
 /** 연관어 순위 목록의 한 항목 */
-export interface RelatedKeywordRankingDto extends RelatedKeywordDto {
-  /** 최근 30일 대비 연관어 순위 변화량 (양수 = 상승). 신규 진입이면 null. 이력 테이블이 없어 백엔드 계산 방식 확인 필요 */
-  changeAmount: number | null
+export interface RelatedKeywordRankingDto {
+  /** 응답 목록에서의 위치 (1부터) */
+  rank: number
+  relatedKeywordId: number
+  relatedKeywordName: string
+  /** 연관도 (0~100, 반올림하지 않음) */
+  relevanceScore: number
 }
 
 /** GET /keywords/recommended 쿼리 파라미터 */
@@ -121,27 +125,63 @@ export interface KeywordSearchResponseDto {
   items: KeywordSearchItemDto[]
 }
 
+/** 키워드 상세의 최신 스냅샷 순위 */
+export interface KeywordDetailRankDto {
+  rankPosition: number
+  /** 직전 스냅샷 순위 − 현재 순위. 양수가 상승. 직전 스냅샷에 없었으면 null */
+  rankChange: number | null
+}
+
 /** GET /keywords/{keywordId} 응답 */
 export interface KeywordDetailResponseDto {
-  keyword: KeywordDto
-  /** KEYWORD_CATEGORY로 연결된 카테고리 */
-  categories: CategoryDto[]
-  trendRanking: RankingPositionDto | null
-  potentialRanking: RankingPositionDto | null
-  topRelatedKeyword: TopRelatedKeywordDto | null
-  badges: BadgeDto[]
-  /** 검색 지수: 최신 TREND_INDEX_HISTORY.trend_score로 가정 */
-  trendScore: number
+  keywordId: number
+  keywordName: string
+  /** 카테고리 이름 */
+  categories: string[]
+  badges: BadgeType[]
+  /** 검색 지수: 최신 TREND 스냅샷의 트렌드 지수 (0~100). TREND 랭킹 밖이면 null */
+  searchScore: number | null
+  /** 직전 TREND 스냅샷 대비 검색 지수 차이 (0~100 스케일). 직전 스냅샷에 없었거나 searchScore가 null이면 null */
+  searchScoreChange: number | null
+  /** 순위권 밖이면 null */
+  trend: KeywordDetailRankDto | null
+  potential: KeywordDetailRankDto | null
+  /** 연관어가 없으면 null */
+  topRelation: TopRelatedKeywordDto | null
+  /** 최신 TREND 스냅샷 시점 (KST, 오프셋 없음). 스냅샷이 없으면 null */
+  snapshotAt: string | null
+}
+
+/** GET /keywords/{keywordId}/relations 쿼리 파라미터 */
+export interface KeywordRelationsParamsDto {
+  /** 1~100, 기본 20 */
+  limit?: number
 }
 
 /** GET /keywords/{keywordId}/relations 응답. 연관도 내림차순 (배열 순서 = 연관어 순위) */
-export type KeywordRelationsResponseDto = RelatedKeywordRankingDto[]
+export interface KeywordRelationsResponseDto {
+  keywordId: number
+  keywordName: string
+  relations: RelatedKeywordRankingDto[]
+}
 
-/** GET /keywords/{keywordId}/trend-index 응답. 둘 다 시간 오름차순 */
+/** GET /keywords/{keywordId}/trend-index 쿼리 파라미터 (노션 명세, 백엔드 미구현) */
+export interface TrendIndexParamsDto {
+  period?: '7D' | '30D' | '90D'
+}
+
+/** trend-index history의 한 점. changeRate는 화면에서 쓰지 않는다. */
+export interface TrendIndexHistoryPointDto extends TrendPointDto {
+  changeRate: number
+}
+
+/** GET /keywords/{keywordId}/trend-index 응답 (노션 명세, 백엔드 미구현). 둘 다 시간 오름차순 */
 export interface TrendIndexResponseDto {
-  /** TREND_INDEX_HISTORY 시계열 */
-  history: TrendPointDto[]
-  /** 예측치 (저장 테이블 없음, 서버 계산 가정) */
+  keywordId: number
+  keywordName: string
+  period: string
+  history: TrendIndexHistoryPointDto[]
+  /** 예측치. measuredAt은 예측 대상 시점 */
   forecast: TrendPointDto[]
 }
 
@@ -153,18 +193,26 @@ export interface RelationGraphParamsDto {
   limit?: number
 }
 
-/** 그래프 간선 (KEYWORD_RELATION 행 1개) */
+/** 그래프 노드 */
+export interface RelationGraphNodeDto {
+  keywordId: number
+  keywordName: string
+  /** 기준 키워드면 true */
+  root: boolean
+}
+
+/** 그래프 간선 (기준 키워드 → 연관어) */
 export interface RelationGraphEdgeDto {
-  /** KEYWORD_RELATION.keyword_id */
-  sourceKeywordId: number
-  /** KEYWORD_RELATION.related_keyword_id */
-  targetKeywordId: number
-  /** KEYWORD_RELATION.relevance_score (0~1) */
+  /** 기준 키워드 id */
+  source: number
+  /** 연관 키워드 id */
+  target: number
+  /** 연관도 (0~100, 반올림하지 않음) */
   relevanceScore: number
 }
 
-/** GET /keywords/{keywordId}/relation-graph 응답. nodes에는 기준 키워드도 포함된다. */
+/** GET /keywords/{keywordId}/relation-graph 응답. nodes는 기준 키워드(root)가 맨 앞, 이어서 연관도 높은 순 */
 export interface RelationGraphResponseDto {
-  nodes: KeywordDto[]
+  nodes: RelationGraphNodeDto[]
   edges: RelationGraphEdgeDto[]
 }

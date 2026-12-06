@@ -1,4 +1,3 @@
-import { categoryMapper } from '@/api/category/mapper'
 import { toUnitScore } from '@/api/common/mapper'
 import type {
   BadgeDto,
@@ -54,12 +53,12 @@ export const keywordMapper: KeywordMapper = {
     relevanceScore: dto.relevanceScore,
   }),
   toTopRelatedKeyword: (dto) => ({
-    ...keywordMapper.toRelatedKeyword(dto),
-    relevanceChange: dto.relevanceChange,
+    name: dto.keywordName,
+    relevanceScore: toUnitScore(dto.relevanceScore),
   }),
   toRelatedKeywordRanking: (dto) => ({
-    ...keywordMapper.toRelatedKeyword(dto),
-    changeAmount: dto.changeAmount,
+    keyword: { id: dto.relatedKeywordId, name: dto.relatedKeywordName },
+    relevanceScore: toUnitScore(dto.relevanceScore),
   }),
   toRecommendedKeywords: (dto) =>
     dto.keywords.map((keyword) => ({ id: keyword.keywordId, name: keyword.keywordName })),
@@ -81,24 +80,28 @@ export const keywordMapper: KeywordMapper = {
     totalCount: dto.totalElements,
   }),
   toKeywordDetail: (dto) => ({
-    keyword: keywordMapper.toKeyword(dto.keyword),
-    categories: dto.categories.map(categoryMapper.toCategory),
-    trendRanking: dto.trendRanking && keywordMapper.toRankingPosition(dto.trendRanking),
-    potentialRanking: dto.potentialRanking && keywordMapper.toRankingPosition(dto.potentialRanking),
-    topRelatedKeyword: dto.topRelatedKeyword && keywordMapper.toTopRelatedKeyword(dto.topRelatedKeyword),
-    badges: dto.badges.map(keywordMapper.toBadge),
-    trendScore: dto.trendScore,
+    keyword: { id: dto.keywordId, name: dto.keywordName },
+    categories: dto.categories,
+    trendRanking: dto.trend && { rank: dto.trend.rankPosition, changeAmount: dto.trend.rankChange },
+    potentialRanking: dto.potential && {
+      rank: dto.potential.rankPosition,
+      changeAmount: dto.potential.rankChange,
+    },
+    topRelatedKeyword: dto.topRelation && keywordMapper.toTopRelatedKeyword(dto.topRelation),
+    badges: dto.badges,
+    searchScore: dto.searchScore === null ? null : toUnitScore(dto.searchScore),
+    searchScoreChange: dto.searchScoreChange === null ? null : toUnitScore(dto.searchScoreChange),
   }),
   toTrendIndex: (dto) => ({
     history: dto.history.map(keywordMapper.toTrendPoint),
     forecast: dto.forecast.map(keywordMapper.toTrendPoint),
   }),
   toRelationGraph: (dto) => ({
-    nodes: dto.nodes.map(keywordMapper.toKeyword),
+    nodes: dto.nodes.map((node) => ({ id: node.keywordId, name: node.keywordName })),
     edges: dto.edges.map((edge) => ({
-      sourceKeywordId: edge.sourceKeywordId,
-      targetKeywordId: edge.targetKeywordId,
-      relevanceScore: edge.relevanceScore,
+      sourceKeywordId: edge.source,
+      targetKeywordId: edge.target,
+      relevanceScore: toUnitScore(edge.relevanceScore),
     })),
   }),
 }

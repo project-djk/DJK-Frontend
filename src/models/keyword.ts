@@ -1,5 +1,3 @@
-import type { Category } from '@/models/category'
-
 /** 키워드 기본 정보. 다른 모델에 중첩되는 공통 객체 */
 export interface Keyword {
   id: number
@@ -42,31 +40,40 @@ export interface RelatedKeyword {
   relevanceScore: number
 }
 
-/** 키워드 상세의 대표 연관어 (연관도 1위) */
-export interface TopRelatedKeyword extends RelatedKeyword {
-  /** 최근 30일 대비 연관도 변화량 (0~1 스케일). 비교할 값이 없으면 null */
-  relevanceChange: number | null
+/** 키워드 상세의 대표 연관어 (연관도 1위). 백엔드가 id를 주지 않아 이름만 있다. */
+export interface TopRelatedKeyword {
+  name: string
+  /** 연관도 0~1 */
+  relevanceScore: number
 }
 
 /** 연관어 순위 목록의 한 항목. 배열 순서가 순위다. */
-export interface RelatedKeywordRanking extends RelatedKeyword {
-  /** 최근 30일 대비 연관어 순위 변화량. 양수 = 상승, 신규 진입이면 null */
-  changeAmount: number | null
+export interface RelatedKeywordRanking {
+  keyword: Keyword
+  /** 연관도 0~1 */
+  relevanceScore: number
+}
+
+export interface RelatedKeywordRankingInput {
+  /** 최대 연관어 개수 */
+  limit?: number
 }
 
 /** 키워드 상세 페이지 상단 영역 */
 export interface KeywordDetail {
   keyword: Keyword
-  /** 키워드가 속한 카테고리 (KEYWORD_CATEGORY) */
-  categories: Category[]
+  /** 키워드가 속한 카테고리 이름 */
+  categories: string[]
   /** 순위권 밖이면 null */
   trendRanking: RankingPosition | null
   potentialRanking: RankingPosition | null
   /** 연관어가 없으면 null */
   topRelatedKeyword: TopRelatedKeyword | null
-  badges: Badge[]
-  /** 검색 지수: 최신 트렌드 지수로 가정 (0~1) */
-  trendScore: number
+  badges: BadgeType[]
+  /** 검색 지수: 최신 TREND 스냅샷의 트렌드 지수 (0~1). TREND 랭킹 밖이면 null */
+  searchScore: number | null
+  /** 직전 TREND 스냅샷 대비 검색 지수 차이 (0~1 스케일). 비교할 값이 없으면 null */
+  searchScoreChange: number | null
 }
 
 /** 트렌드 지수 그래프. 둘 다 시간 오름차순 */
