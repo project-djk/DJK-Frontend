@@ -1,12 +1,8 @@
 import { toUnitScore } from '@/api/common/mapper'
 import type {
-  BadgeDto,
   KeywordDetailResponseDto,
-  KeywordDto,
   KeywordSearchResponseDto,
-  RankingPositionDto,
   RecommendedKeywordsResponseDto,
-  RelatedKeywordDto,
   RelatedKeywordRankingDto,
   RelationGraphResponseDto,
   TopRelatedKeywordDto,
@@ -14,12 +10,9 @@ import type {
   TrendPointDto,
 } from '@/api/keyword/dto'
 import type {
-  Badge,
   Keyword,
   KeywordDetail,
   KeywordSearchResult,
-  RankingPosition,
-  RelatedKeyword,
   RelatedKeywordRanking,
   RelationGraph,
   TopRelatedKeyword,
@@ -29,11 +22,7 @@ import type {
 
 /** DTO → 모델 변환. API 계층에서만 사용해 DTO가 화면 계층까지 전달되지 않게 한다. */
 export interface KeywordMapper {
-  toKeyword(dto: KeywordDto): Keyword
-  toBadge(dto: BadgeDto): Badge
   toTrendPoint(dto: TrendPointDto): TrendPoint
-  toRankingPosition(dto: RankingPositionDto): RankingPosition
-  toRelatedKeyword(dto: RelatedKeywordDto): RelatedKeyword
   toTopRelatedKeyword(dto: TopRelatedKeywordDto): TopRelatedKeyword
   toRelatedKeywordRanking(dto: RelatedKeywordRankingDto): RelatedKeywordRanking
   toRecommendedKeywords(dto: RecommendedKeywordsResponseDto): Keyword[]
@@ -44,14 +33,7 @@ export interface KeywordMapper {
 }
 
 export const keywordMapper: KeywordMapper = {
-  toKeyword: (dto) => ({ id: dto.id, name: dto.name }),
-  toBadge: (dto) => ({ badgeType: dto.badgeType, awardedAt: dto.awardedAt }),
   toTrendPoint: (dto) => ({ measuredAt: dto.measuredAt, trendScore: toUnitScore(dto.trendScore) }),
-  toRankingPosition: (dto) => ({ rank: dto.rank, changeAmount: dto.changeAmount }),
-  toRelatedKeyword: (dto) => ({
-    keyword: keywordMapper.toKeyword(dto.keyword),
-    relevanceScore: dto.relevanceScore,
-  }),
   toTopRelatedKeyword: (dto) => ({
     name: dto.keywordName,
     relevanceScore: toUnitScore(dto.relevanceScore),

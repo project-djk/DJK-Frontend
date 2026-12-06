@@ -13,12 +13,6 @@ export type BadgeType =
   | 'RISING'
   | 'STEADY'
 
-export interface Badge {
-  badgeType: BadgeType
-  /** ISO 8601 */
-  awardedAt: string
-}
-
 /** 트렌드 지수 시계열의 한 점 (스파크라인, 트렌드 지수 그래프 공용) */
 export interface TrendPoint {
   /** ISO 8601 */
@@ -32,12 +26,6 @@ export interface RankingPosition {
   rank: number
   /** 직전 스냅샷 대비 순위 변화량. 신규 진입이면 null */
   changeAmount: number | null
-}
-
-export interface RelatedKeyword {
-  keyword: Keyword
-  /** 연관도 0~1 */
-  relevanceScore: number
 }
 
 /** 키워드 상세의 대표 연관어 (연관도 1위). 백엔드가 id를 주지 않아 이름만 있다. */

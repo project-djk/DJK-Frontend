@@ -14,7 +14,6 @@ import type {
 } from '@/api/keyword/dto'
 import { keywordMapper } from '@/api/keyword/mapper'
 import type {
-  Badge,
   Keyword,
   KeywordDetail,
   KeywordSearchInput,
@@ -40,12 +39,9 @@ export interface KeywordApi {
   getRelations(keywordId: number, input?: RelatedKeywordRankingInput): Promise<RelatedKeywordRanking[]>
   /** GET /keywords/{keywordId}/relation-graph: 연관어 그래프 (노드/엣지) */
   getRelationGraph(keywordId: number, input?: RelationGraphInput): Promise<RelationGraph>
-  /** GET /keywords/{keywordId}/badges: 활성 뱃지 목록 */
-  getBadges(keywordId: number): Promise<Badge[]>
 }
 
-/** getBadges는 쓰는 화면이 없어 구현하지 않는다. */
-export const keywordApi: Omit<KeywordApi, 'getBadges'> = {
+export const keywordApi: KeywordApi = {
   getRecommended: async (limit) => {
     const params: RecommendedKeywordsParamsDto = { limit }
     return keywordMapper.toRecommendedKeywords(

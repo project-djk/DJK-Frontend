@@ -1,21 +1,5 @@
 import type { BadgeType, KeywordSearchSort } from '@/models/keyword'
 
-/** 키워드 기본 정보 (KEYWORD 테이블 기준). 다른 응답에 중첩되는 공통 객체 */
-export interface KeywordDto {
-  /** KEYWORD.id (BIGINT) */
-  id: number
-  /** KEYWORD.name (VARCHAR 100) */
-  name: string
-}
-
-/** 활성 뱃지 (KEYWORD_BADGE 기준, is_active = true만 응답) */
-export interface BadgeDto {
-  /** badge_type ENUM (랭킹 + 종류 10종) */
-  badgeType: BadgeType
-  /** KEYWORD_BADGE.awarded_at (ISO 8601) */
-  awardedAt: string
-}
-
 /**
  * 트렌드 지수 시계열의 한 점 (TREND_INDEX_HISTORY 기준).
  * 검색 trendLine, 랭킹 trendLine, trend-index history/forecast가 같은 형태라 공용으로 쓴다.
@@ -25,22 +9,6 @@ export interface TrendPointDto {
   measuredAt: string
   /** 트렌드 지수 (0~100, 반올림하지 않음) */
   trendScore: number
-}
-
-/** 랭킹 안에서의 위치 (RANKING_SNAPSHOT 기준) */
-export interface RankingPositionDto {
-  /** RANKING_SNAPSHOT.rank_position (1~100) */
-  rank: number
-  /** RANKING_SNAPSHOT.change_amount. 신규 진입이면 null */
-  changeAmount: number | null
-}
-
-/** 연관어 (KEYWORD_RELATION 기준) */
-export interface RelatedKeywordDto {
-  /** KEYWORD_RELATION.related_keyword_id의 키워드 */
-  keyword: KeywordDto
-  /** KEYWORD_RELATION.relevance_score (0~1) */
-  relevanceScore: number
 }
 
 /** 키워드 상세의 대표 연관어 (연관도 1위). keywordId는 오지 않는다. */
@@ -184,9 +152,6 @@ export interface TrendIndexResponseDto {
   /** 예측치. measuredAt은 예측 대상 시점 */
   forecast: TrendPointDto[]
 }
-
-/** GET /keywords/{keywordId}/badges 응답. 활성 뱃지만 */
-export type KeywordBadgesResponseDto = BadgeDto[]
 
 /** GET /keywords/{keywordId}/relation-graph 쿼리 파라미터 */
 export interface RelationGraphParamsDto {

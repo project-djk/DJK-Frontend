@@ -3,6 +3,7 @@
 프론트엔드를 백엔드 API에 연결하는 작업의 기준 문서다. 여러 에이전트가 워크트리를 나눠 병렬로 작업할 수 있도록, 엔드포인트마다 명세·실제 응답·연결할 프론트 파일·완료 기준을 적었다.
 
 - 최종 확인일: 2026-12-06 (백엔드 `develop` `753f23c` 기준, EC2 실제 응답으로 확인)
+- 작업 A·B·C·D 완료 (2026-12-07). 4절 참고
 - 작업 규칙은 [`AGENTS.md`](../AGENTS.md)를 먼저 읽는다.
 
 ## 목차
@@ -101,13 +102,17 @@
 | PR | 내용 |
 |---|---|
 | #9 (머지됨) | 응답 래퍼 처리, `ApiError` 정리, 개발 서버 프록시, Vercel rewrite, react-router 보안 업데이트 |
-| 이 문서를 추가한 PR (공통 선행 작업) | 플레이스홀더(예시 응답) 기능 제거, auth·user·Zustand 제거, 뱃지 6종 반영, 점수 변환 함수 `toUnitScore`, 공용 `toTrendPoint`의 0~100 → 0~1 변환, 에러 메시지 대체 처리, GET 전용 HTTP Client |
+| #10 (머지됨) | 공통 선행 작업 (이 문서 추가): 플레이스홀더(예시 응답) 기능 제거, auth·user·Zustand 제거, 뱃지 6종 반영, 점수 변환 함수 `toUnitScore`, 공용 `toTrendPoint`의 0~100 → 0~1 변환, 에러 메시지 대체 처리, GET 전용 HTTP Client |
+| #11 (머지됨) | 작업 C: 랭킹 모듈을 백엔드 응답에 맞춤 |
+| #12 (머지됨) | 작업 A: 메인 추천 검색어·상세검색 백엔드 연결 |
+| #13 (머지됨) | 작업 B: 키워드 상세 백엔드 연결 |
+| 작업 D PR | 이전 공용 DTO·mapper·모델(`KeywordDto`, `BadgeDto`, `RankingPositionDto`, `RelatedKeywordDto`, `toKeyword` 등, `Badge`, `RelatedKeyword`) 삭제, `getBadges`·`useKeywordBadges` 제거, `src/mocks/`·`docs/API-doc-v1.csv`·`docs/DB-Schema.md` 삭제 |
 
 ### 남은 것
 
-6절의 작업 A·B·C(병렬), 작업 D(정리, 마지막).
+6절의 작업은 모두 끝났다. 남은 것은 8절 미결 사항(백엔드 확인 필요)이다.
 
-**지금 `main`의 상태**: HTTP·뱃지·점수 공통부는 백엔드에 맞췄지만 **도메인 DTO·mapper는 아직 이전 가정 그대로**다. 그래서 실제 백엔드에 붙이면 메인 추천 검색어, 상세검색, 키워드 상세가 매핑 단계에서 실패해 에러/빈 상태로 보인다. 작업 A·B가 끝나야 정상으로 보인다.
+**지금 `main`의 상태**: 화면 3개(메인, 상세검색, 키워드 상세)가 백엔드에 연결돼 있다. trend-index는 백엔드 미구현이라 그래프가 에러 상태로 보이고, 연관어·카테고리는 데이터가 없어 빈 상태로 보인다.
 
 ### 확정된 결정 (임의로 바꾸지 않는다)
 
@@ -131,17 +136,17 @@
 
 | # | 엔드포인트 | 백엔드 | 데이터 (12-06) | 프론트 화면 | 작업 |
 |---|---|---|---|---|---|
-| 1 | `GET /keywords/recommended` | 완료 | 4건 | 메인 추천 검색어 | A |
-| 2 | `GET /keywords/search` | 완료 | 5건 | 상세검색 | A |
-| 3 | `GET /keywords/{id}` | 완료 | 있음 | 키워드 상세 상단 | B |
-| 4 | `GET /keywords/{id}/trend-index` | **미구현 (404)** | - | 키워드 상세 그래프 | B |
-| 5 | `GET /keywords/{id}/relations` | 완료 | **전부 빈 배열** | 키워드 상세 연관어 순위 | B |
-| 6 | `GET /keywords/{id}/relation-graph` | 완료 | **엣지 없음** | 키워드 상세 연관어 그래프 | B |
-| 7 | `GET /keywords/{id}/badges` | 완료 | 있음 | (쓰는 화면 없음) | - |
-| 8 | `GET /rankings/trend` | 완료 | 4건 | (화면 없음) | C |
-| 9 | `GET /rankings/rising` | 완료 | 2건 | (화면 없음) | C |
-| 10 | `GET /rankings/potential` | 완료 | 1건, 오래됨 | (화면 없음) | C |
-| 11 | `GET /categories` | 완료 | **빈 배열** | (쓰는 화면 없음) | - |
+| 1 | `GET /keywords/recommended` | 완료 | 4건 | 메인 추천 검색어 | A (완료) |
+| 2 | `GET /keywords/search` | 완료 | 5건 | 상세검색 | A (완료) |
+| 3 | `GET /keywords/{id}` | 완료 | 있음 | 키워드 상세 상단 | B (완료) |
+| 4 | `GET /keywords/{id}/trend-index` | **미구현 (404)** | - | 키워드 상세 그래프 | B (완료, 백엔드 대기) |
+| 5 | `GET /keywords/{id}/relations` | 완료 | **전부 빈 배열** | 키워드 상세 연관어 순위 | B (완료) |
+| 6 | `GET /keywords/{id}/relation-graph` | 완료 | **엣지 없음** | 키워드 상세 연관어 그래프 | B (완료) |
+| 7 | `GET /keywords/{id}/badges` | 완료 | 있음 | (쓰는 화면 없음) | 구현 안 함 (D에서 인터페이스 제거) |
+| 8 | `GET /rankings/trend` | 완료 | 4건 | (화면 없음) | C (완료) |
+| 9 | `GET /rankings/rising` | 완료 | 2건 | (화면 없음) | C (완료) |
+| 10 | `GET /rankings/potential` | 완료 | 1건, 오래됨 | (화면 없음) | C (완료) |
+| 11 | `GET /categories` | 완료 | **빈 배열** | (쓰는 화면 없음) | 구현 안 함 |
 
 ---
 
@@ -343,7 +348,7 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 }
 ```
 
-키워드 상세 응답(5.3)에 `badges`가 이미 있어서 화면은 이 API가 필요 없다. **구현하지 않는다.** `KeywordApi.getBadges`, `useKeywordBadges`, 모델 `Badge`는 작업 D에서 정리한다.
+키워드 상세 응답(5.3)에 `badges`가 이미 있어서 화면은 이 API가 필요 없다. **구현하지 않는다.** `KeywordApi.getBadges`, `useKeywordBadges`, 모델 `Badge`는 작업 D에서 지웠다.
 
 ---
 
@@ -397,7 +402,7 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 { "categories": [ { "categoryId": 1, "name": "음식" } ] }
 ```
 
-현재 DB는 빈 배열. 상세검색 카테고리 필터가 범위 밖이라 **구현하지 않는다.** `src/api/category`에는 인터페이스와 `CategoryDto { id, name }`(이전 가정, 백엔드는 `categoryId`)만 있다.
+현재 DB는 빈 배열. 상세검색 카테고리 필터가 범위 밖이라 **구현하지 않는다.** `src/api/category`에는 인터페이스와 `CategoryDto { id, name }`(이전 가정, 백엔드는 `categoryId`)만 있다 (8절 8번).
 
 ---
 
@@ -418,7 +423,7 @@ A·B·C는 `main`(공통 선행 작업 머지 후)에서 각자 워크트리·�
 - `src/api/keyword/dto.ts`의 `TrendPointDto`, `src/api/keyword/mapper.ts`의 `toTrendPoint`
 - `src/components/badgeMeta.ts`, `BadgeChip.tsx`, `RankingPositionLabel.tsx`, `ChangeIndicator.tsx`, `Sparkline.tsx`
 - 이전 공용 DTO·mapper(`KeywordDto`, `RankingPositionDto`, `BadgeDto`, `RelatedKeywordDto`, `toKeyword`, `toBadge`, `toRankingPosition`, `toRelatedKeyword`)와 모델 `Badge`, `RelatedKeyword`: **쓰지 않게 돼도 지우지 않는다.** 다른 작업이 아직 쓸 수 있다. 작업 D가 지운다.
-- `src/mocks/*`: 쓰이지 않는 MSW용 타입이다. 컴파일만 깨지지 않게 둔다.
+- `src/mocks/*`: 쓰이지 않는 MSW용 타입이다. 컴파일만 깨지지 않게 둔다. (작업 D에서 삭제됨)
 
 ### 작업 A: 메인 추천 검색어 + 상세검색
 
@@ -453,11 +458,12 @@ A·B·C는 `main`(공통 선행 작업 머지 후)에서 각자 워크트리·�
   - [ ] 개발 서버 브라우저 콘솔에서 확인: `const { rankingApi } = await import('/src/api/ranking/api.ts'); await rankingApi.getRanking('RISING')` → 항목 2개, 점수가 0~1
   - [ ] lint, build 통과 (화면은 만들지 않는다)
 
-### 작업 D: 정리 (A·B·C 머지 후)
+### 작업 D: 정리 (A·B·C 머지 후) — 완료
 
 - 쓰이지 않게 된 이전 공용 DTO·mapper·모델 삭제 (`KeywordDto`, `RankingPositionDto`, `BadgeDto`, `RelatedKeywordDto`, `TopRelatedKeywordDto`, `RecommendedKeywordsResponseDto`의 이전 형태, `toKeyword`, `toBadge`, `toRankingPosition`, `toRelatedKeyword`, 모델 `Badge`, `RelatedKeyword` 등. 참조를 확인하고 지운다)
 - `KeywordApi.getBadges`, `useKeywordBadges` 처리 (5.7)
-- `src/mocks/` 처리 여부, `docs/API-doc-v1.csv`·`docs/DB-Schema.md` 처리 여부는 **사람에게 묻는다**
+- `src/mocks/` 처리 여부, `docs/API-doc-v1.csv`·`docs/DB-Schema.md` 처리 여부는 **사람에게 묻는다** → 셋 다 삭제하기로 함
+- `TopRelatedKeywordDto`는 작업 B가 새 형태(`keywordName`, `relevanceScore`)로 바꿔 상세 응답에서 쓰므로 남긴다
 - 이 문서의 4절(진행 상황)과 5절 "한눈에 보기" 갱신
 
 ### 충돌 줄이기
@@ -513,3 +519,4 @@ curl -s "http://3.34.140.255/api/v1/keywords/36"
 | 5 | Rising `changeAmount`의 정확한 의미·스케일 ("지수/순위 변화량, 환산하지 않음") | 작업 C 모델 이름·변환 |
 | 6 | 뱃지 이름: 급상승·신규 진입 외에는 백엔드도 임시 값 | `badgeMeta.ts` 라벨 |
 | 7 | EC2 IP가 고정이 아님 | IP가 바뀌면 `vercel.json` 수정 |
+| 8 | `src/api/category`의 `CategoryDto`가 이전 가정(`{ id, name }[]`). 백엔드는 `{ categories: [{ categoryId, name }] }` | 카테고리 화면을 만들 때 DTO·mapper부터 맞춘다 |
