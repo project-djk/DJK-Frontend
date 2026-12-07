@@ -150,7 +150,7 @@ export function Component() {
         </div>
         <div className="mt-4">
           {trendIndex.data ? (
-            <TrendIndexChart points={history} />
+            <TrendIndexChart points={history} forecast={trendIndex.data.forecast} />
           ) : (
             <StatusMessage>
               {trendIndex.isError ? '추이를 불러오지 못했습니다.' : '불러오는 중…'}

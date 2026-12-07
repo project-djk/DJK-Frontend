@@ -133,17 +133,17 @@ export interface KeywordRelationsResponseDto {
   relations: RelatedKeywordRankingDto[]
 }
 
-/** GET /keywords/{keywordId}/trend-index 쿼리 파라미터 (노션 명세, 백엔드 미구현) */
+/** GET /keywords/{keywordId}/trend-index 쿼리 파라미터 */
 export interface TrendIndexParamsDto {
   period?: '7D' | '30D' | '90D'
 }
 
 /** trend-index history의 한 점. changeRate는 화면에서 쓰지 않는다. */
 export interface TrendIndexHistoryPointDto extends TrendPointDto {
-  changeRate: number
+  changeRate: number | null
 }
 
-/** GET /keywords/{keywordId}/trend-index 응답 (노션 명세, 백엔드 미구현). 둘 다 시간 오름차순 */
+/** GET /keywords/{keywordId}/trend-index 응답. 둘 다 시간 오름차순 */
 export interface TrendIndexResponseDto {
   keywordId: number
   keywordName: string

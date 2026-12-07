@@ -81,7 +81,7 @@
 | 파라미터 형식·범위 오류 | 400 | `{ isSuccess: false, message: "잘못된 요청 파라미터입니다.", details: null }` |
 | 지수 범위 역전 (검색) | 400 | `details: { "trendMin": 90, "trendMax": 50 }` |
 | 키워드·카테고리 없음 | 404 | `message: "해당 키워드를 찾을 수 없습니다."` 또는 `"해당 카테고리를 찾을 수 없습니다."` |
-| 없는 경로 (예: 미구현 trend-index) | 404 | Spring 기본 형식 `{ timestamp, status, error, path }`. `ApiError.message`는 "요청에 실패했습니다. (404)" |
+| 없는 경로 | 404 | Spring 기본 형식 `{ timestamp, status, error, path }`. `ApiError.message`는 "요청에 실패했습니다. (404)" |
 | 서버에 연결 못 함 | (없음) | `ApiError.status === 0` |
 
 ### 값 규칙
@@ -112,7 +112,7 @@
 
 6절의 작업은 모두 끝났다. 남은 것은 8절 미결 사항(백엔드 확인 필요)이다.
 
-**지금 `main`의 상태**: 화면 3개(메인, 상세검색, 키워드 상세)가 백엔드에 연결돼 있다. trend-index는 백엔드 미구현이라 그래프가 에러 상태로 보이고, 연관어·카테고리는 데이터가 없어 빈 상태로 보인다.
+**지금 `main`의 상태**: 화면 3개(메인, 상세검색, 키워드 상세)가 백엔드에 연결돼 있다. 키워드 상세 그래프는 trend-index의 실측(실선)과 예측(점선)을 함께 그린다. 연관어·카테고리는 데이터가 없어 빈 상태로 보인다.
 
 ### 확정된 결정 (임의로 바꾸지 않는다)
 
@@ -121,7 +121,7 @@
 | 점수 스케일 | 모델은 0~1 유지. mapper에서 `toUnitScore()`로 변환 |
 | 백엔드에 없는 필드 | 화면에서 **제거**한다: 대표 연관어의 연관도 변화량(`relevanceChange`), 연관어 순위 등락(`changeAmount`), 대표 연관어 링크(백엔드가 `keywordId`를 주지 않음 → 텍스트로만 표시) |
 | 범위 | 기존 화면 3개를 백엔드에 연결한다. **상세검색 필터 UI 확장(카테고리, 점수 범위, 급상승만, 기간, 최신순)과 랭킹 화면 신규 제작은 범위 밖** |
-| 플레이스홀더 | 제거했다. 백엔드에 없는 기능(trend-index)은 에러 상태로 보인다 |
+| 플레이스홀더 | 제거했다. 백엔드에 없는 기능은 에러 상태로 보인다 |
 | 랭킹 모듈 (`src/api/ranking`) | 화면에서 쓰지 않게 되지만 DTO·mapper·api는 백엔드 형태로 맞춰 둔다 (나중에 랭킹 화면용) |
 | 뱃지 색 | 트렌드 계열 빨강, 포텐셜 계열 보라. 랭킹 구분이 없는 `RISING`·`STEADY`는 트렌드 색 |
 | 메인 추천 검색어 | 명세대로 `/keywords/recommended`를 쓴다 (지금은 `/rankings/trend` 상위 10개를 쓰고 있음) |
@@ -139,7 +139,7 @@
 | 1 | `GET /keywords/recommended` | 완료 | 4건 | 메인 추천 검색어 | A (완료) |
 | 2 | `GET /keywords/search` | 완료 | 5건 | 상세검색 | A (완료) |
 | 3 | `GET /keywords/{id}` | 완료 | 있음 | 키워드 상세 상단 | B (완료) |
-| 4 | `GET /keywords/{id}/trend-index` | **미구현 (404)** | - | 키워드 상세 그래프 | B (완료, 백엔드 대기) |
+| 4 | `GET /keywords/{id}/trend-index` | 완료 (12-07) | 있음 (예측은 일부 키워드) | 키워드 상세 그래프 | B (완료), 예측 표시 (완료) |
 | 5 | `GET /keywords/{id}/relations` | 완료 | **전부 빈 배열** | 키워드 상세 연관어 순위 | B (완료) |
 | 6 | `GET /keywords/{id}/relation-graph` | 완료 | **엣지 없음** | 키워드 상세 연관어 그래프 | B (완료) |
 | 7 | `GET /keywords/{id}/badges` | 완료 | 있음 | (쓰는 화면 없음) | 구현 안 함 (D에서 인터페이스 제거) |
@@ -273,24 +273,37 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 
 ---
 
-### 5.4 `GET /keywords/{keywordId}/trend-index` (트렌드 지수 그래프) — 백엔드 미구현
+### 5.4 `GET /keywords/{keywordId}/trend-index` (트렌드 지수 그래프)
 
-지금은 Spring 기본 404가 온다. 아래는 노션 명세(미확정)다.
+백엔드 `develop` `a300d81`(`KeywordTrendIndexController`)에서 구현됐다. 아래는 2026-12-07 EC2 실제 응답이다.
 
 | 파라미터 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `period` | `7D`/`30D`/`90D` | `14D`로 적혀 있음 (허용값에 없음, 8절 참고) | 조회 기간 |
-| `forecast` | boolean | true | 예측치 포함 여부 |
+| `period` | `7D`/`14D`/`30D`/`90D` | `14D` | 조회 기간. 그 밖의 값은 400 |
+| `forecast` | boolean | true | 예측치 포함 여부. `false`면 `forecast: []` |
+
+`/keywords/36/trend-index?period=30D` (가운데 실측 14개와 예측 5개 생략):
 
 ```json
 {
-  "keywordId": 40, "keywordName": "두바이 초콜릿", "period": "30D",
-  "history": [ { "measuredAt": "2026-06-28T09:00:00", "trendScore": 20.0, "changeRate": 0.0 } ],
-  "forecast": [ { "measuredAt": "2026-07-26T09:00:00", "trendScore": 99.0 } ]
+  "keywordId": 36, "keywordName": "솔크", "period": "30D",
+  "history": [
+    { "measuredAt": "2026-11-18T15:00:00", "trendScore": 19.58, "changeRate": null },
+    { "measuredAt": "2026-11-19T15:00:00", "trendScore": 19.24, "changeRate": -1.74 },
+    { "measuredAt": "2026-12-04T15:00:00", "trendScore": 47.04, "changeRate": 20.12 }
+  ],
+  "forecast": [
+    { "measuredAt": "2026-12-05T15:00:00", "trendScore": 48.79 },
+    { "measuredAt": "2026-12-11T15:00:00", "trendScore": 46.9 }
+  ]
 }
 ```
 
-**프론트 연결점 (작업 B)**: `TrendIndexResponseDto`를 명세 형태로 맞추고(`changeRate`는 화면에서 쓰지 않으면 DTO에만 둔다), `getTrendIndex`에서 `period: '30D'`를 보낸다 (카드에 "최근 30일" 표시). 백엔드가 구현하기 전까지 화면은 "추이를 불러오지 못했습니다."가 정상이다. `TrendIndexChart`는 `TrendPoint[]`(0~1)를 받는다.
+- `history`: 키워드의 **가장 최근 측정 시각**부터 거꾸로 period일 (오늘 기준이 아니다. 예: id 1은 11-15에서 끝남). 측정 시각 오름차순, 하루 1점. `changeRate`는 `null`일 수 있다
+- `forecast`: 최신 배치의 예측, 예측 대상 시각 오름차순. 최신 배치에 그 키워드 예측이 없으면 `[]` (이전 배치 예측을 쓰지 않음)
+- 키워드가 없으면 404 "해당 키워드를 찾을 수 없습니다."
+
+**프론트 연결점 (작업 B)**: `TrendIndexResponseDto`를 명세 형태로 맞추고(`changeRate`는 화면에서 쓰지 않으면 DTO에만 둔다), `getTrendIndex`에서 `period: '30D'`를 보낸다 (카드에 "최근 30일" 표시). `TrendIndexChart`는 `points`(실측)와 `forecast`(예측) 모두 `TrendPoint[]`(0~1)로 받아 실측은 실선, 예측은 같은 색 점선으로 그린다.
 
 ---
 
@@ -512,7 +525,7 @@ curl -s "http://3.34.140.255/api/v1/keywords/36"
 
 | # | 내용 | 영향 |
 |---|---|---|
-| 1 | `trend-index` 미구현. 명세의 `period` 기본값이 `14D`인데 허용값은 `7D/30D/90D` | 작업 B: 그래프는 에러 상태 |
+| 1 | **해결됨 (12-07)**: `trend-index` 구현 완료. `period`는 `7D/14D/30D/90D`(기본 `14D`) | 그래프에 실측·예측 표시 |
 | 2 | 키워드 상세 `topRelation`에 `keywordId`가 없음 | 연관어 1등을 링크로 못 만듦 (지금 결정: 텍스트) |
 | 3 | 연관어·카테고리 데이터가 없음 | 연관어 화면은 빈 상태로만 확인 가능 |
 | 4 | POTENTIAL 스냅샷이 2026-11-15에 멈춰 있고 점수 0, trendLine 없음 | 포텐셜 순위·점수가 사실상 비어 보임 |
