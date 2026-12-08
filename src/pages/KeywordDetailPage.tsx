@@ -14,8 +14,8 @@ import TrendIndexChart from '@/components/TrendIndexChart'
 
 /** 연관어 순위 카드에 보여줄 개수 */
 const RELATED_RANKING_COUNT = 10
-/** 연관어 그래프 요청: 3단계까지, 1단계 6개, 2·3단계는 노드마다 2개 (최대 43개) */
-const RELATION_GRAPH_INPUT = { depth: 3, limit: 6, childLimit: 2 }
+/** 연관어 그래프 요청: 3단계까지, 1단계 6개, 2·3단계는 노드마다 4개 (최대 1 + 6 + 24 + 96 = 127개) */
+const RELATION_GRAPH_INPUT = { depth: 3, limit: 6, childLimit: 4 }
 
 const toScore = (value: number) => Math.round(value * 100)
 

@@ -358,7 +358,7 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 - `edges`: 탐색 순서. 이미 있는 노드로 가는 관계와 기준 키워드로 되돌아가는 관계도 들어 있다.
 - 연관어가 없으면 `nodes`에 기준 키워드 하나, `edges: []`.
 
-**프론트 연결점 (작업 B)**: mapper에서 `nodes` → `RelationGraphNode { id, name, depth }`, `edges` → `RelationGraphEdge { sourceKeywordId: source, targetKeywordId: target, relevanceScore: toUnitScore(...) }`. 키워드 상세 화면은 `depth=3&limit=6&childLimit=2`(노드 최대 43개)로 요청하고, `RelationGraph` 컴포넌트는 **트리 선만** 그린다: 기준 키워드가 아닌 노드마다 `edges`를 앞에서부터 보며 `target`이 그 노드이고 `source`의 `depth`가 한 단계 얕은 첫 엣지의 `source`가 부모이며, 그 엣지의 연관도를 노드 연관도로 쓴다. 나머지 엣지는 그리지 않는다. 엣지가 없으면 화면은 "연관어 데이터가 없습니다.".
+**프론트 연결점 (작업 B)**: mapper에서 `nodes` → `RelationGraphNode { id, name, depth }`, `edges` → `RelationGraphEdge { sourceKeywordId: source, targetKeywordId: target, relevanceScore: toUnitScore(...) }`. 키워드 상세 화면은 `depth=3&limit=6&childLimit=4`(노드 최대 1 + 6 + 24 + 96 = 127개)로 요청하고, `RelationGraph` 컴포넌트는 **트리 선만** 그린다: 기준 키워드가 아닌 노드마다 `edges`를 앞에서부터 보며 `target`이 그 노드이고 `source`의 `depth`가 한 단계 얕은 첫 엣지의 `source`가 부모이며, 그 엣지의 연관도를 노드 연관도로 쓴다. 나머지 엣지는 그리지 않는다. 엣지가 없으면 화면은 "연관어 데이터가 없습니다.".
 
 ---
 
