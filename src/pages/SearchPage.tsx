@@ -1,5 +1,5 @@
 import { Clock, Search } from 'lucide-react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useKeywordSearch } from '@/api/keyword/hooks'
 import BadgeChip from '@/components/BadgeChip'
@@ -50,11 +50,40 @@ export function Component() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = readFilters(searchParams)
-  const { data, isPending, isError, isPlaceholderData } = useKeywordSearch({
+  const {
+    data,
+    isPending,
+    isError,
+    isPlaceholderData,
+    isFetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useKeywordSearch({
     query: filters.query || undefined,
     badgeTypes: filters.badgeTypes,
     sort: filters.sort,
   })
+  const firstPage = data?.pages[0]
+  const items = data?.pages.flatMap((page) => page.items) ?? []
+
+  // 표 아래 감지 요소가 보이면 다음 페이지를 부른다. 조건이 바뀔 때마다 observer를 새로 만들어
+  // 감지 요소가 이미 화면 안에 있어도 이어서 부르게 한다.
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const canFetchNextPage = hasNextPage && !isFetching && !isFetchNextPageError
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel || !canFetchNextPage) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void fetchNextPage()
+      },
+      { rootMargin: '200px' },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [canFetchNextPage, fetchNextPage])
 
   const updateFilters = (next: Partial<SearchFilters>) =>
     setSearchParams(toSearchParams({ ...filters, ...next }))
@@ -166,12 +195,12 @@ export function Component() {
       <div className="mt-6 flex items-end justify-between px-1">
         <h2 className="font-bold">
           {SORT_LABELS[filters.sort]}
-          <span className="ml-2 text-xs font-medium text-zinc-500">총 {data?.totalCount ?? 0}건</span>
+          <span className="ml-2 text-xs font-medium text-zinc-500">총 {firstPage?.totalCount ?? 0}건</span>
         </h2>
-        {data?.snapshotAt && (
+        {firstPage?.snapshotAt && (
           <p className="flex items-center gap-1 text-xs text-zinc-500">
             <Clock aria-hidden className="size-3.5" />
-            업데이트 일시 {formatDateTime(data.snapshotAt)}
+            업데이트 일시 {formatDateTime(firstPage.snapshotAt)}
           </p>
         )}
       </div>
@@ -188,14 +217,14 @@ export function Component() {
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-200 border-t border-zinc-200">
-            {data?.items.map((item, index) => (
+            {items.map((item, index) => (
               <tr
                 key={item.keyword.id}
                 onClick={() => navigate(`/keywords/${item.keyword.id}`)}
                 className="h-20 cursor-pointer hover:bg-zinc-50"
               >
                 <td className="text-center text-sm font-semibold text-zinc-400">
-                  {data.page * data.size + index + 1}
+                  {index + 1}
                 </td>
                 <td className="py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -234,13 +263,31 @@ export function Component() {
             ))}
           </tbody>
         </table>
-        {(isPending || isError || data?.items.length === 0) && (
+        <div ref={sentinelRef} aria-hidden />
+        {(isPending || (isError && !isFetchNextPageError) || items.length === 0) && (
           <p className="py-16 text-center text-sm text-zinc-500">
             {isPending
               ? '불러오는 중…'
-              : isError
+              : isError && !isFetchNextPageError
                 ? '검색 결과를 불러오지 못했습니다.'
                 : '검색 결과가 없습니다.'}
+          </p>
+        )}
+        {isFetchingNextPage && (
+          <p role="status" className="py-16 text-center text-sm text-zinc-500">
+            불러오는 중…
+          </p>
+        )}
+        {isFetchNextPageError && !isFetchingNextPage && (
+          <p role="status" className="py-16 text-center text-sm text-zinc-500">
+            더 불러오지 못했습니다.{' '}
+            <button
+              type="button"
+              onClick={() => void fetchNextPage()}
+              className="font-semibold text-zinc-900 underline"
+            >
+              다시 시도
+            </button>
           </p>
         )}
       </div>
