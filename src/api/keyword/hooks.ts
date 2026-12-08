@@ -1,4 +1,11 @@
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type InfiniteData,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import { keywordApi } from '@/api/keyword/api'
 import type { ApiError } from '@/lib/http'
 import type {
@@ -19,7 +26,9 @@ import type {
  */
 export interface KeywordHooks {
   useRecommendedKeywords(limit?: number): UseQueryResult<Keyword[], ApiError>
-  useKeywordSearch(input: KeywordSearchInput): UseQueryResult<KeywordSearchResult, ApiError>
+  useKeywordSearch(
+    input: KeywordSearchInput,
+  ): UseInfiniteQueryResult<InfiniteData<KeywordSearchResult>, ApiError>
   useKeywordDetail(keywordId: number): UseQueryResult<KeywordDetail, ApiError>
   useKeywordTrendIndex(keywordId: number): UseQueryResult<TrendIndex, ApiError>
   useKeywordRelations(
@@ -38,11 +47,26 @@ export const useRecommendedKeywords: KeywordHooks['useRecommendedKeywords'] = (l
     queryFn: () => keywordApi.getRecommended(limit),
   })
 
-/** 조건을 바꿔 다시 조회하는 동안 이전 결과를 유지해 표가 깜빡이지 않게 한다. */
+const SEARCH_PAGE_SIZE = 20
+
+/**
+ * 스크롤로 SEARCH_PAGE_SIZE개씩 이어 불러온다. totalCount만큼 받으면 더 요청하지 않는다.
+ * 조건을 바꿔 다시 조회하는 동안 이전 결과를 유지해 표가 깜빡이지 않게 한다.
+ */
 export const useKeywordSearch: KeywordHooks['useKeywordSearch'] = (input) =>
-  useQuery<KeywordSearchResult, ApiError>({
+  useInfiniteQuery<
+    KeywordSearchResult,
+    ApiError,
+    InfiniteData<KeywordSearchResult>,
+    readonly unknown[],
+    number
+  >({
     queryKey: ['keywords', 'search', input],
-    queryFn: () => keywordApi.search(input),
+    queryFn: ({ pageParam }) =>
+      keywordApi.search({ ...input, page: pageParam, size: SEARCH_PAGE_SIZE }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) =>
+      (lastPage.page + 1) * lastPage.size < lastPage.totalCount ? lastPage.page + 1 : undefined,
     placeholderData: keepPreviousData,
   })
 
