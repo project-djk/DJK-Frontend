@@ -333,20 +333,32 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 
 | 파라미터 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `limit` | int | 20 | 최대 연관어 노드 수 (1~100) |
+| `depth` | int | 3 | 펼칠 단계 수 (1~3) |
+| `limit` | int | 20 | 1단계 노드 수 (1~100) |
+| `childLimit` | int | 5 | 2·3단계에서 노드마다 펼칠 연관어 수 (1~10) |
+
+범위 밖 값은 400, 없는 키워드는 404.
 
 ```json
 {
   "nodes": [
-    { "keywordId": 36, "keywordName": "솔크", "root": true }
+    { "keywordId": 40, "keywordName": "두바이 초콜릿", "root": true, "depth": 0 },
+    { "keywordId": 77, "keywordName": "피스타치오", "root": false, "depth": 1 },
+    { "keywordId": 91, "keywordName": "피스타치오 크림", "root": false, "depth": 2 }
   ],
-  "edges": []
+  "edges": [
+    { "source": 40, "target": 77, "relevanceScore": 98.0 },
+    { "source": 77, "target": 91, "relevanceScore": 87.2 },
+    { "source": 77, "target": 40, "relevanceScore": 80.0 }
+  ]
 }
 ```
 
-`nodes`는 기준 키워드(`root: true`)가 맨 앞, `edges`는 기준 → 각 연관어 `{ source, target, relevanceScore }`.
+- `nodes`: 기준 키워드(`root: true`, `depth: 0`)가 맨 앞, 그 뒤는 `depth` 오름차순(같은 단계는 발견 순). 같은 키워드는 한 번만 나오고 처음 발견된 가장 얕은 단계의 `depth`를 갖는다.
+- `edges`: 탐색 순서. 이미 있는 노드로 가는 관계와 기준 키워드로 되돌아가는 관계도 들어 있다.
+- 연관어가 없으면 `nodes`에 기준 키워드 하나, `edges: []`.
 
-**프론트 연결점 (작업 B)**: `RelationGraphResponseDto`를 위 형태로, mapper에서 `nodes` → `Keyword { id, name }`, `edges` → `RelationGraphEdge { sourceKeywordId: source, targetKeywordId: target, relevanceScore: toUnitScore(...) }`. 모델 `RelationGraph`와 `RelationGraph` 컴포넌트는 바꾸지 않아도 된다. 엣지가 없으면 화면은 "연관어 데이터가 없습니다."(현재 동작).
+**프론트 연결점 (작업 B)**: mapper에서 `nodes` → `RelationGraphNode { id, name, depth }`, `edges` → `RelationGraphEdge { sourceKeywordId: source, targetKeywordId: target, relevanceScore: toUnitScore(...) }`. 키워드 상세 화면은 `depth=3&limit=6&childLimit=2`(노드 최대 43개)로 요청하고, `RelationGraph` 컴포넌트는 **트리 선만** 그린다: 기준 키워드가 아닌 노드마다 `edges`를 앞에서부터 보며 `target`이 그 노드이고 `source`의 `depth`가 한 단계 얕은 첫 엣지의 `source`가 부모이며, 그 엣지의 연관도를 노드 연관도로 쓴다. 나머지 엣지는 그리지 않는다. 엣지가 없으면 화면은 "연관어 데이터가 없습니다.".
 
 ---
 

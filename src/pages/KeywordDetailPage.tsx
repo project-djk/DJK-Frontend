@@ -14,6 +14,8 @@ import TrendIndexChart from '@/components/TrendIndexChart'
 
 /** 연관어 순위 카드에 보여줄 개수 */
 const RELATED_RANKING_COUNT = 10
+/** 연관어 그래프 요청: 3단계까지, 1단계 6개, 2·3단계는 노드마다 2개 (최대 43개) */
+const RELATION_GRAPH_INPUT = { depth: 3, limit: 6, childLimit: 2 }
 
 const toScore = (value: number) => Math.round(value * 100)
 
@@ -30,7 +32,7 @@ export function Component() {
   const detail = useKeywordDetail(keywordId)
   const trendIndex = useKeywordTrendIndex(keywordId)
   const relations = useKeywordRelations(keywordId, { limit: RELATED_RANKING_COUNT })
-  const relationGraph = useKeywordRelationGraph(keywordId)
+  const relationGraph = useKeywordRelationGraph(keywordId, RELATION_GRAPH_INPUT)
 
   if (detail.error?.status === 404) {
     return (
@@ -169,7 +171,7 @@ export function Component() {
               strokeWidth={1.75}
             >
               <title>
-                가운데 키워드와 함께 많이 언급되는 연관어입니다. 원이 크고 가까울수록 연관도가 높습니다.
+                가운데 키워드에서 연관어를 3단계까지 펼친 그래프입니다. 가운데에 가까울수록 더 직접적인 연관어입니다.
               </title>
             </CircleHelp>
           </h2>

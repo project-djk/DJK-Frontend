@@ -79,7 +79,7 @@ export const keywordMapper: KeywordMapper = {
     forecast: dto.forecast.map(keywordMapper.toTrendPoint),
   }),
   toRelationGraph: (dto) => ({
-    nodes: dto.nodes.map((node) => ({ id: node.keywordId, name: node.keywordName })),
+    nodes: dto.nodes.map((node) => ({ id: node.keywordId, name: node.keywordName, depth: node.depth })),
     edges: dto.edges.map((edge) => ({
       sourceKeywordId: edge.source,
       targetKeywordId: edge.target,
