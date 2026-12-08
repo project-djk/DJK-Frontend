@@ -72,8 +72,17 @@ export interface TrendIndex {
 }
 
 export interface RelationGraphInput {
-  /** 최대 연관어 개수 N */
+  /** 펼칠 단계 수 (1~3) */
+  depth?: number
+  /** 1단계 노드 수 */
   limit?: number
+  /** 2·3단계에서 노드마다 펼칠 연관어 수 */
+  childLimit?: number
+}
+
+/** 연관어 그래프 노드. depth는 기준 키워드 0, 연관어 1~3 */
+export interface RelationGraphNode extends Keyword {
+  depth: number
 }
 
 export interface RelationGraphEdge {
@@ -83,9 +92,12 @@ export interface RelationGraphEdge {
   relevanceScore: number
 }
 
-/** 연관어 그래프. nodes에는 기준 키워드도 포함된다. */
+/**
+ * 연관어 그래프. nodes에는 기준 키워드도 포함된다 (맨 앞, 이어서 depth 오름차순).
+ * edges는 탐색 순서이며 이미 있는 노드·기준 키워드로 되돌아가는 관계도 들어 있다.
+ */
 export interface RelationGraph {
-  nodes: Keyword[]
+  nodes: RelationGraphNode[]
   edges: RelationGraphEdge[]
 }
 

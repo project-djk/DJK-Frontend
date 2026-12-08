@@ -155,28 +155,36 @@ export interface TrendIndexResponseDto {
 
 /** GET /keywords/{keywordId}/relation-graph 쿼리 파라미터 */
 export interface RelationGraphParamsDto {
+  /** 펼칠 단계 수 (1~3, 기본 3) */
+  depth?: number
+  /** 1단계 노드 수 (1~100, 기본 20) */
   limit?: number
+  /** 2·3단계에서 노드마다 펼칠 연관어 수 (1~10, 기본 5) */
+  childLimit?: number
 }
 
-/** 그래프 노드 */
+/** 그래프 노드. 같은 키워드는 한 번만 나오고 처음 발견된 가장 얕은 단계의 depth를 갖는다 */
 export interface RelationGraphNodeDto {
   keywordId: number
   keywordName: string
   /** 기준 키워드면 true */
   root: boolean
+  /** 기준 키워드 0, 연관어 1~3 */
+  depth: number
 }
 
-/** 그래프 간선 (기준 키워드 → 연관어) */
+/** 그래프 간선 (source의 연관어가 target). 이미 있는 노드나 기준 키워드로 되돌아가는 관계도 포함된다 */
 export interface RelationGraphEdgeDto {
-  /** 기준 키워드 id */
   source: number
-  /** 연관 키워드 id */
   target: number
   /** 연관도 (0~100, 반올림하지 않음) */
   relevanceScore: number
 }
 
-/** GET /keywords/{keywordId}/relation-graph 응답. nodes는 기준 키워드(root)가 맨 앞, 이어서 연관도 높은 순 */
+/**
+ * GET /keywords/{keywordId}/relation-graph 응답.
+ * nodes는 기준 키워드(root)가 맨 앞, 이어서 depth 오름차순(같은 단계는 발견 순). edges는 탐색 순서.
+ */
 export interface RelationGraphResponseDto {
   nodes: RelationGraphNodeDto[]
   edges: RelationGraphEdgeDto[]
