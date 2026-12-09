@@ -51,12 +51,13 @@ export const keywordApi: KeywordApi = {
     )
   },
   /** 표 머리가 "추이 · 최근 30일"이라 period는 30D로 고정한다 (백엔드 기본 7D). */
-  search: async ({ query, badgeTypes, sort, page, size }) => {
+  search: async ({ query, badgeTypes, sort, date, page, size }) => {
     const params: KeywordSearchParamsDto = {
       q: query,
       badgeType: badgeTypes,
       period: '30D',
       sort,
+      date,
       page,
       size,
     }

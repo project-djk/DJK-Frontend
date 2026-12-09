@@ -107,9 +107,11 @@ export type KeywordSearchSort = 'TREND' | 'POTENTIAL'
 export interface KeywordSearchInput {
   /** 키워드 이름 포함 검색 + 이름이 정확히 같은 키워드의 연관어 */
   query?: string
-  /** 하나라도 가진 키워드 */
+  /** 고른 뱃지만 가졌거나 고른 뱃지를 모두 가진 키워드 */
   badgeTypes?: BadgeType[]
   sort?: KeywordSearchSort
+  /** 기준 날짜 YYYY-MM-DD (KST). 없으면 최신 배치 */
+  date?: string
   /** 0부터 시작 */
   page?: number
   size?: number
@@ -128,8 +130,11 @@ export interface KeywordSearchItem {
 }
 
 export interface KeywordSearchResult {
-  /** 순위 기준 스냅샷 집계 시점 (KST, 오프셋 없음). 스냅샷이 없으면 null */
+  /** 순위 기준 스냅샷 집계 시점 (KST, 오프셋 없음). date를 주면 그 날짜의 기준 배치 시각. 스냅샷이 없으면 null */
   snapshotAt: string | null
+  /** 데이터가 있는 이전·다음 날짜 YYYY-MM-DD. 없으면 null */
+  prevDate: string | null
+  nextDate: string | null
   items: KeywordSearchItem[]
   page: number
   size: number
