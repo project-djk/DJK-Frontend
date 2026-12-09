@@ -217,7 +217,7 @@ export function Component() {
             )}
           </Dropdown>
 
-          <div className="flex h-12 items-center rounded-lg border border-zinc-200 bg-white">
+          <div className="ml-auto flex h-12 items-center rounded-lg border border-zinc-200 bg-white">
             <button
               type="button"
               aria-label="이전 날짜"
@@ -232,7 +232,7 @@ export function Component() {
               aria-label="기준 날짜"
               value={filters.date ?? snapshotDate ?? ''}
               onChange={(event) => updateFilters({ date: event.target.value || undefined })}
-              className="h-full px-2 font-semibold outline-none"
+              className="h-full w-[140px] px-2 font-semibold tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:ml-1"
             />
             <button
               type="button"
