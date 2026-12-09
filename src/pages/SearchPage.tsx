@@ -232,7 +232,15 @@ export function Component() {
               aria-label="기준 날짜"
               value={filters.date ?? snapshotDate ?? ''}
               onChange={(event) => updateFilters({ date: event.target.value || undefined })}
-              className="h-full w-[140px] px-2 font-semibold tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:ml-1"
+              // 아이콘뿐 아니라 날짜 글자를 눌러도 달력을 연다. showPicker가 없거나 막히면 기본 동작을 둔다.
+              onClick={(event) => {
+                try {
+                  event.currentTarget.showPicker()
+                } catch {
+                  // 무시
+                }
+              }}
+              className="h-full w-[140px] cursor-pointer px-2 font-semibold tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:ml-1"
             />
             <button
               type="button"
