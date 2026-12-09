@@ -240,7 +240,9 @@ export function Component() {
                   // 무시
                 }
               }}
-              className="h-full w-[140px] cursor-pointer px-2 font-semibold tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:ml-1"
+              // 마우스로 누르거나 끌어도 연·월·일 칸이 선택(파란 강조)되지 않게 한다. 키보드 포커스는 그대로다.
+              onMouseDown={(event) => event.preventDefault()}
+              className="h-full w-[140px] cursor-pointer px-2 font-semibold select-none tabular-nums outline-none [&::-webkit-calendar-picker-indicator]:ml-1"
             />
             <button
               type="button"
