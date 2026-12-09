@@ -46,6 +46,8 @@ export const keywordMapper: KeywordMapper = {
     dto.keywords.map((keyword) => ({ id: keyword.keywordId, name: keyword.keywordName })),
   toKeywordSearchResult: (dto) => ({
     snapshotAt: dto.snapshotAt,
+    prevDate: dto.prevDate,
+    nextDate: dto.nextDate,
     items: dto.items.map((item) => ({
       keyword: { id: item.keywordId, name: item.keywordName },
       trendRanking: item.trend && { rank: item.trend.rankPosition, changeAmount: item.trend.rankChange },

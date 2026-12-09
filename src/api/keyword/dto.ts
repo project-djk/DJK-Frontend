@@ -57,6 +57,8 @@ export interface KeywordSearchParamsDto {
   /** trendLine 기간. 백엔드 기본 7D */
   period?: '7D' | '30D' | '90D'
   sort?: KeywordSearchSort
+  /** 기준 날짜 YYYY-MM-DD (KST). 없으면 최신 배치 */
+  date?: string
   page?: number
   size?: number
 }
@@ -86,6 +88,9 @@ export interface KeywordSearchItemDto {
 export interface KeywordSearchResponseDto {
   /** 순위 기준 스냅샷 시점 (KST, 오프셋 없음). 스냅샷이 없으면 null */
   snapshotAt: string | null
+  /** 기준 배치 앞뒤로 배치가 있는 가장 가까운 날짜 YYYY-MM-DD. 없으면 null */
+  prevDate: string | null
+  nextDate: string | null
   page: number
   size: number
   totalElements: number

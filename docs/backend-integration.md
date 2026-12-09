@@ -37,7 +37,7 @@
 | 경로 | 파일 | 내용 |
 |---|---|---|
 | `/` | `src/pages/HomePage.tsx` | 로고, 추천 검색어 띠(`TrendKeywordMarquee`), 검색창 |
-| `/search` | `src/pages/SearchPage.tsx` | 검색창, 뱃지 필터, 정렬, 결과 표(순위·연관어·스파크라인) |
+| `/search` | `src/pages/SearchPage.tsx` | 검색창, 뱃지 필터, 정렬, 기준 날짜(‹ ›), 결과 표(순위·연관어·스파크라인) |
 | `/keywords/:keywordId` | `src/pages/KeywordDetailPage.tsx` | 키워드 정보·순위, 연관어 1등, 트렌드 지수 그래프, 연관어 그래프, 연관어 순위 |
 | `/about` | `src/pages/AboutPage.tsx` | 비어 있음 |
 
@@ -122,7 +122,7 @@
 | 백엔드에 없는 필드 | 화면에서 **제거**한다: 대표 연관어의 연관도 변화량(`relevanceChange`), 연관어 순위 등락(`changeAmount`), 대표 연관어 링크(백엔드가 `keywordId`를 주지 않음 → 텍스트로만 표시) |
 | 범위 | 기존 화면 3개를 백엔드에 연결한다. **상세검색 필터 UI 확장(카테고리, 점수 범위, 급상승만, 기간, 최신순)과 랭킹 화면 신규 제작은 범위 밖** |
 | 플레이스홀더 | 제거했다. 백엔드에 없는 기능은 에러 상태로 보인다 |
-| 랭킹 모듈 (`src/api/ranking`) | 화면에서 쓰지 않게 되지만 DTO·mapper·api는 백엔드 형태로 맞춰 둔다 (나중에 랭킹 화면용) |
+| 랭킹 모듈 (`src/api/ranking`) | 백엔드가 `/rankings/*`를 없앴다(백엔드 #37). 랭킹은 `/keywords/search`의 `sort`로 본다. 모듈은 지웠다. |
 | 뱃지 색 | 트렌드 계열 빨강, 포텐셜 계열 보라. 랭킹 구분이 없는 `RISING`·`STEADY`는 트렌드 색 |
 | 메인 추천 검색어 | 명세대로 `/keywords/recommended`를 쓴다 (지금은 `/rankings/trend` 상위 10개를 쓰고 있음) |
 
@@ -137,15 +137,15 @@
 | # | 엔드포인트 | 백엔드 | 데이터 (12-06) | 프론트 화면 | 작업 |
 |---|---|---|---|---|---|
 | 1 | `GET /keywords/recommended` | 완료 | 4건 | 메인 추천 검색어 | A (완료) |
-| 2 | `GET /keywords/search` | 완료 | 5건 | 상세검색 | A (완료) |
+| 2 | `GET /keywords/search` | 완료 | 51건 | 상세검색 | A (완료) |
 | 3 | `GET /keywords/{id}` | 완료 | 있음 | 키워드 상세 상단 | B (완료) |
 | 4 | `GET /keywords/{id}/trend-index` | 완료 (12-07) | 있음 (예측은 일부 키워드) | 키워드 상세 그래프 | B (완료), 예측 표시 (완료) |
 | 5 | `GET /keywords/{id}/relations` | 완료 | **전부 빈 배열** | 키워드 상세 연관어 순위 | B (완료) |
 | 6 | `GET /keywords/{id}/relation-graph` | 완료 | **엣지 없음** | 키워드 상세 연관어 그래프 | B (완료) |
 | 7 | `GET /keywords/{id}/badges` | 완료 | 있음 | (쓰는 화면 없음) | 구현 안 함 (D에서 인터페이스 제거) |
-| 8 | `GET /rankings/trend` | 완료 | 4건 | (화면 없음) | C (완료) |
-| 9 | `GET /rankings/rising` | 완료 | 2건 | (화면 없음) | C (완료) |
-| 10 | `GET /rankings/potential` | 완료 | 1건, 오래됨 | (화면 없음) | C (완료) |
+| 8 | `GET /rankings/trend` | 폐기 (12-08) | 4건 | (화면 없음) | C (완료) |
+| 9 | `GET /rankings/rising` | 폐기 (12-08) | 2건 | (화면 없음) | C (완료) |
+| 10 | `GET /rankings/potential` | 폐기 (12-08) | 1건, 오래됨 | (화면 없음) | C (완료) |
 | 11 | `GET /categories` | 완료 | **빈 배열** | (쓰는 화면 없음) | 구현 안 함 |
 
 ---
@@ -189,18 +189,20 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 |---|---|---|---|
 | `q` | string | - | 검색어. 앞뒤 공백·대소문자 무시. 이름에 포함된 키워드 + 이름이 정확히 같은 키워드의 연관어 |
 | `categoryId` | long | - | 카테고리 하나. 없는 id면 404 |
-| `badgeType` | BadgeType | - | 여러 개면 하나라도 가진 키워드. 콤마(`TREND_NEW,RISING`) 또는 같은 키 반복 둘 다 된다 |
+| `badgeType` | BadgeType | - | 여러 개면 고른 뱃지만 가졌거나 고른 뱃지를 모두 가진 키워드 (백엔드 #34). 콤마(`TREND_NEW,RISING`) 또는 같은 키 반복 둘 다 된다 |
 | `period` | `7D`/`30D`/`90D` | **`7D`** | `trendLine` 기간. 키워드를 거르지 않는다 |
 | `trendMin`, `trendMax` | int 0~100 | 0, 100 | 트렌드 지수 범위. 0~100 전체면 트렌드 랭킹 밖 키워드도 포함. 하한 > 상한이면 400 + details |
 | `potentialMin`, `potentialMax` | int 0~100 | 0, 100 | Potential 점수 범위 |
 | `risingOnly` | boolean | false | 최신 RISING 스냅샷에 든 키워드만 |
 | `sort` | `TREND`/`POTENTIAL`/`LATEST` | `TREND` | 트렌드 지수순 / Potential 점수순 / 최초 수집 최근순. 값이 없는 키워드는 맨 뒤 |
+| `date` | `YYYY-MM-DD` (KST) | - | 기준 날짜. 없으면 최신 배치. 형식이 틀리면 400 (`abc`, `2026-13-01`) |
 | `page` | int | 0 | 0부터 |
 | `size` | int | 20 | 1~100 |
 
 ```json
 {
   "snapshotAt": "2026-12-04T15:00:00",
+  "prevDate": "2026-12-03", "nextDate": null,
   "page": 0, "size": 20, "totalElements": 5, "totalPages": 1,
   "items": [
     {
@@ -221,6 +223,9 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 
 - `categories`, `relatedKeywords`는 **이름 문자열 배열**이다 (연관어는 연관도 높은 순 최대 4개, id·연관도 없음).
 - `potential`은 `{ rankPosition, rankChange, score }` (필드명이 `score`).
+- **기준 배치** (백엔드 #37): `date`까지의 마지막 배치다. 그날 배치가 없으면 이전 가장 가까운 배치, 미래 날짜면 최신 배치다. 검색 대상·순위·`rankChange`·`badges`·뱃지 필터·`trendLine`의 끝이 기준 배치를 따르고, **`relatedKeywords`만 날짜와 관계없이 최신 값**이다.
+- `snapshotAt`은 실제로 쓴 기준 배치 시각이다. 날짜가 요청과 다르면 화면이 알린다. `prevDate`·`nextDate`는 기준 배치 앞뒤로 배치가 있는 가장 가까운 날짜(없으면 `null`)이고 `date` 없이도 온다.
+- 첫 배치(2026-10-26)보다 이전 날짜면 `snapshotAt: null`, `items: []`, `prevDate: null`, `nextDate`는 첫 배치 날짜다. 배치는 10-26부터 하루 1번 있다 (12-09 기준 최신 12-06, 51건).
 
 **프론트 연결점 (작업 A)**
 
@@ -377,47 +382,9 @@ TREND 최신 스냅샷의 1위부터 `limit`개. 거르는 규칙은 없다.
 
 ---
 
-### 5.8 `GET /rankings/trend` · `/rankings/rising` · `/rankings/potential` (랭킹) — 화면 없음
+### 5.8 `GET /rankings/trend` · `/rankings/rising` · `/rankings/potential` (랭킹) (폐기)
 
-| 파라미터 | 타입 | 기본값 | 설명 |
-|---|---|---|---|
-| `categoryId` | long | - | 그 카테고리 키워드만 남기고 순위는 그대로 |
-| `period` | `7D`/`30D`/`90D` | `30D` | `trendLine` 기간 |
-| `page` | int | 0 | |
-| `size` | int | 100 | 1~100 |
-
-```json
-{
-  "rankingType": "TREND",
-  "snapshotAt": "2026-12-04T15:00:00",
-  "page": 0, "size": 100, "totalElements": 4,
-  "items": [
-    {
-      "rankPosition": 1, "rankChange": 1,
-      "keywordId": 36, "keywordName": "솔크",
-      "trendScore": 47.04,
-      "badges": ["RISING"],
-      "trendLine": [ { "measuredAt": "2026-11-27T15:00:00", "trendScore": 23.31 } ]
-    }
-  ]
-}
-```
-
-- `rising`만 항목에 `changeAmount`가 더 있다 (예: `12.26`). 값은 0~100 스케일의 지수 변화량으로 보인다 (키워드 36: 47.04 − 39.16 = 7.88 = `changeAmount` = 상세의 `searchScoreChange`). 백엔드 설명은 "지수/순위 변화량, 환산하지 않음"이라 8절에서 확인 필요.
-- `potential`의 `trendScore`는 Potential 점수다.
-- 스냅샷이 없으면 `snapshotAt: null`, `items: []`.
-
-**프론트 연결점 (작업 C)**
-
-| 위치 | 현재 → 할 일 |
-|---|---|
-| `models/ranking.ts` | `RankingItem`에 `badges: BadgeType[]` 추가, `Ranking.snapshotAt` → `string \| null`, 페이지 정보(`page`, `size`, `totalElements`) 추가. Rising의 `changeAmount`는 `RankingPosition.changeAmount`(순위 변화)와 이름이 겹치므로 `scoreChange` 같은 다른 이름으로, `toUnitScore` 적용 |
-| `api/ranking/dto.ts` | 위 형태로. **`keyword/dto.ts`에서는 `TrendPointDto`만 import한다** (`KeywordDto`, `RankingPositionDto`는 작업 D에서 지워질 수 있음) |
-| `api/ranking/mapper.ts` | `keywordMapper.toTrendPoint`만 재사용하고 나머지는 인라인으로 |
-| `api/ranking/api.ts` | `getRanking(type, input?)`에 `categoryId`, `period`, `page`, `size` 전달 |
-| `api/ranking/hooks.ts` | 입력을 queryKey에 포함 |
-
-화면은 만들지 않는다. `HomePage`가 `useRanking`을 쓰지 않게 되는 것은 작업 A가 한다.
+백엔드 #37로 없어졌다. 랭킹은 5.2 `sort=TREND|POTENTIAL`로 본다.
 
 ---
 
@@ -480,7 +447,7 @@ A·B·C는 `main`(공통 선행 작업 머지 후)에서 각자 워크트리·�
 - 고치는 파일: `src/api/ranking/*`, `src/models/ranking.ts`
 - 완료 기준
   - [ ] 세 랭킹의 DTO·mapper·api·hooks가 백엔드 응답 형태와 맞는다
-  - [ ] 개발 서버 브라우저 콘솔에서 확인: `const { rankingApi } = await import('/src/api/ranking/api.ts'); await rankingApi.getRanking('RISING')` → 항목 2개, 점수가 0~1
+  - [ ] 개발 서버 브라우저 콘솔에서 확인: `const { rankingApi } = await import('/src/api/ranking/api.ts'); await rankingApi.getRanking('RISING')` → 항목 2개, 점수가 0~1 (모듈 삭제됨)
   - [ ] lint, build 통과 (화면은 만들지 않는다)
 
 ### 작업 D: 정리 (A·B·C 머지 후) — 완료
@@ -541,7 +508,7 @@ curl -s "http://3.34.140.255/api/v1/keywords/36"
 | 2 | 키워드 상세 `topRelation`에 `keywordId`가 없음 | 연관어 1등을 링크로 못 만듦 (지금 결정: 텍스트) |
 | 3 | 연관어·카테고리 데이터가 없음 | 연관어 화면은 빈 상태로만 확인 가능 |
 | 4 | POTENTIAL 스냅샷이 2026-11-15에 멈춰 있고 점수 0, trendLine 없음 | 포텐셜 순위·점수가 사실상 비어 보임 |
-| 5 | Rising `changeAmount`의 정확한 의미·스케일 ("지수/순위 변화량, 환산하지 않음") | 작업 C 모델 이름·변환 |
+| 5 | **해결됨 (12-08)**: 랭킹 API 폐기로 해당 없음 | 작업 C 모델 이름·변환 |
 | 6 | 뱃지 이름: 급상승·신규 진입 외에는 백엔드도 임시 값 | `badgeMeta.ts` 라벨 |
 | 7 | EC2 IP가 고정이 아님 | IP가 바뀌면 `vercel.json` 수정 |
 | 8 | `src/api/category`의 `CategoryDto`가 이전 가정(`{ id, name }[]`). 백엔드는 `{ categories: [{ categoryId, name }] }` | 카테고리 화면을 만들 때 DTO·mapper부터 맞춘다 |
